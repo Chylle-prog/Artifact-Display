@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const DEFAULT_BANGER_STACKS = 20; // Default Certified Banger stacks for all Elation characters
     const DEFAULT_AHA_PUNCHLINE = 20; // Default Punchline counted during an Aha Instant
     const DEFAULT_CURRENT_PUNCHLINE = 10;
+    const DEFAULT_FERVOR = 30;        // Default Fervor for Aventurine All In!
 
     // ===== Character registry (new characters go here) =====
     const CHARACTER_DEFS = {
@@ -70,6 +71,62 @@ document.addEventListener('DOMContentLoaded', () => {
                 enhancedBasic: { label: 'Enhanced Basic (Deep Learning)' },
                 elation: { label: 'Elation Skill (no damage)', elationSkill: true },
                 ult: { label: 'Ultimate (no damage)' }
+            }
+        },
+        aventurine: {
+            key: 'aventurine',
+            displayName: 'Aventurine • Waveflair',
+            aliases: ['Aventurine • Waveflair', 'Aventurine Waveflair', 'Aventurine •Waveflair', 'AventurineWaveflair'],
+            baseStats: { level: 80, spd: 107, critRate: 5, critDmg: 50, atk: 485, def: 606 },
+            traceStats: { spd: 9, critRate: 18.7 },
+            traceCritDmgAuto: 48,
+            abilities: {
+                basic: { label: 'Basic ATK (Dead Center, the Torrent Hits)' },
+                skill: { label: 'Skill (Kill Shot, the Sands Boil)' },
+                elation: { label: 'Elation Skill (Cheers! To Summer\'s Blaze)', elationSkill: true },
+                elationAllIn: { label: 'Elation Skill (All In! To Summer\'s Blaze)', elationSkill: true },
+                ult: { label: 'Ultimate (Grand Slam, Crest That High Tide)' }
+            }
+        },
+        evanescia: {
+            key: 'evanescia',
+            displayName: 'Evanescia',
+            aliases: ['Evanescia'],
+            baseStats: { level: 80, spd: 104, critRate: 5, critDmg: 50, atk: 737, def: 460 },
+            traceStats: { spd: 5, critRate: 14.7 },
+            traceCritRateAuto: 30,
+            abilities: {
+                basic: { label: 'Basic ATK (Syllabus: Pop Quiz)' },
+                skill: { label: 'Skill (Discipline: Final Verdict)' },
+                elation: { label: 'Elation Skill (Scarlet: Elation or Execution)', elationSkill: true },
+                ult: { label: 'Ultimate (Swordsong: Absolution Denied)' }
+            }
+        },
+        elationmc: {
+            key: 'elationmc',
+            displayName: 'Trailblazer • Elation',
+            aliases: ['Trailblazer • Elation', 'Trailblazer: Elation', 'Trailblazer (Elation)', 'Trailblazer Elation', 'Elation Trailblazer'],
+            baseStats: { level: 80, spd: 106, critRate: 5, critDmg: 50, atk: 465, def: 630 },
+            traceStats: { atkPct: 28, critRate: 12, critDmg: 13.3 },
+            traceCritRateAuto: 15,
+            abilities: {
+                basic: { label: 'Basic ATK (Make Some Noise)' },
+                skill: { label: 'Skill (Let the Storm Rage On)' },
+                elation: { label: 'Elation Skill (I Said "Elation," Did I Stutter?)', elationSkill: true },
+                ult: { label: 'Ultimate (May the Trailblaze Fly You Starward)' }
+            }
+        },
+        aeonaha: {
+            key: 'aeonaha',
+            displayName: 'Aeon ★ Aha',
+            aliases: ['Aeon ★ Aha', 'Aeon Aha', 'Aeon ★Aha', 'Aeon★ Aha', 'Aeon★Aha'],
+            baseStats: { level: 80, spd: 94, critRate: 5, critDmg: 50, atk: 679, def: 509 },
+            traceStats: { spd: 5, critRate: 12, critDmg: 37.3 },
+            abilities: {
+                basic: { label: 'Basic ATK (Starfrost, Showtime!)' },
+                skill: { label: 'Skill (This Emanator Was Certified by Aha™)' },
+                ult: { label: 'Ultimate (Aha! Let There Be Laughter)' },
+                elation: { label: 'Elation Skill (Yes Aha At Full Moon)', elationSkill: true }
             }
         }
     };
@@ -341,15 +398,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     const v2 = eff.values2 ? eff.values2[sup - 1] : 0;
                     const label = eff.label.replace('{v}', fmtPct(v)).replace('{v2}', fmtPct(v2));
                     if (eff.type === 'toggle') {
-                        const checked = !!(state.toggles && state.toggles[eff.id]);
+                        const checked = !(state.toggles && state.toggles[eff.id] === false);
                         html += `<label class="calc-toggle lc-toggle"><input type="checkbox" class="lc-toggle-input" data-key="${key}" data-lc-toggle="${eff.id}" ${checked ? 'checked' : ''}><span>${escapeHtml(label)}</span></label>`;
                     } else if (eff.type === 'stacks') {
-                        const n = clamp(parseInt(state.stacks && state.stacks[eff.id], 10) || 0, 0, eff.max || 1);
+                        const raw = state.stacks && state.stacks[eff.id];
+                        const n = (raw === undefined || raw === null || raw === '')
+                            ? (eff.max || 1)
+                            : clamp(parseInt(raw, 10) || 0, 0, eff.max || 1);
                         html += `<div class="calc-field lc-stack-field"><label for="lcStack_${key}_${eff.id}">${escapeHtml(label)}</label><input type="number" id="lcStack_${key}_${eff.id}" class="lc-stack-input" data-key="${key}" data-lc-stack="${eff.id}" min="0" max="${eff.max || 1}" step="1" value="${n}"></div>`;
                     } else if (eff.type === 'auto') {
                         html += `<p class="calc-hint lc-auto">Automatic: ${escapeHtml(label)}</p>`;
                     } else if (eff.type === 'elationSkillOnly') {
-                        html += `<p class="calc-hint lc-auto">Automatic when the selected ability is an Elation Skill${charUsesElationSkill(char) ? ' (active now)' : ''}: ${escapeHtml(label)}</p>`;
+                        html += `<p class="calc-hint lc-auto">Automatic (skill-use requirement ignored): ${escapeHtml(label)}</p>`;
                     } else if (eff.type === 'teamCount') {
                         html += `<p class="calc-hint lc-auto">Automatic: ${escapeHtml(label)} = +${fmtPct(v * elationCount)}% (${elationCount} Elation characters in the team)</p>`;
                     }
@@ -476,15 +536,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (eff.type === 'auto') {
                     v = eff.values[sup - 1];
                 } else if (eff.type === 'elationSkillOnly') {
-                    const ab = entry.ability && entry.def.abilities[entry.ability];
-                    if (ab && ab.elationSkill) v = eff.values[sup - 1];
+                    v = eff.values[sup - 1];
                 } else if (eff.type === 'teamCount') {
                     v = eff.values[sup - 1] * elationCount;
                 } else if (eff.type === 'stacks') {
-                    const n = clamp(parseInt(state.stacks && state.stacks[eff.id], 10) || 0, 0, eff.max || 1);
+                    const raw = state.stacks && state.stacks[eff.id];
+                    const n = (raw === undefined || raw === null || raw === '')
+                        ? (eff.max || 1)
+                        : clamp(parseInt(raw, 10) || 0, 0, eff.max || 1);
                     v = eff.values[sup - 1] * n;
                 } else if (eff.type === 'toggle') {
-                    if (state.toggles && state.toggles[eff.id]) {
+                    if (!(state.toggles && state.toggles[eff.id] === false)) {
                         v = eff.values[sup - 1];
                         if (eff.values2) v2 = eff.values2[sup - 1];
                     }
@@ -502,12 +564,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return ctx;
     }
 
-    const CHAR_PREFIX = { yaoguang: 'yg', silverwolf: 'sw', sparxie: 'sp', pearl: 'pe' };
+    const CHAR_PREFIX = { yaoguang: 'yg', silverwolf: 'sw', sparxie: 'sp', pearl: 'pe', aventurine: 'av', evanescia: 'ev', elationmc: 'mc', aeonaha: 'ah' };
     const CHAR_STAT_IDS = {
         yaoguang: { level: 'ygLevel', eidolon: 'ygEidolon', spd: 'ygSpd', critRate: 'ygCritRate', critDmg: 'ygCritDmg', atk: 'ygAtk', source: 'ygStatSource' },
         silverwolf: { level: 'swLevel', eidolon: 'swEidolon', spd: 'swSpd', critRate: 'swCritRate', critDmg: 'swCritDmg', atk: 'swAtk', source: 'swStatSource' },
         sparxie: { level: 'spLevel', eidolon: 'spEidolon', spd: 'spSpd', critRate: 'spCritRate', critDmg: 'spCritDmg', atk: 'spAtk', source: 'spStatSource' },
-        pearl: { level: 'peLevel', eidolon: 'peEidolon', spd: 'peSpd', critRate: 'peCritRate', critDmg: 'peCritDmg', def: 'peDef', source: 'peStatSource' }
+        pearl: { level: 'peLevel', eidolon: 'peEidolon', spd: 'peSpd', critRate: 'peCritRate', critDmg: 'peCritDmg', def: 'peDef', source: 'peStatSource' },
+        aventurine: { level: 'avLevel', eidolon: 'avEidolon', spd: 'avSpd', critRate: 'avCritRate', critDmg: 'avCritDmg', atk: 'avAtk', source: 'avStatSource' },
+        evanescia: { level: 'evLevel', eidolon: 'evEidolon', spd: 'evSpd', critRate: 'evCritRate', critDmg: 'evCritDmg', atk: 'evAtk', source: 'evStatSource' },
+        elationmc: { level: 'mcLevel', eidolon: 'mcEidolon', spd: 'mcSpd', critRate: 'mcCritRate', critDmg: 'mcCritDmg', atk: 'mcAtk', source: 'mcStatSource' },
+        aeonaha: { level: 'ahLevel', eidolon: 'ahEidolon', spd: 'ahSpd', critRate: 'ahCritRate', critDmg: 'ahCritDmg', atk: 'ahAtk', source: 'ahStatSource' }
     };
 
     const $ = (id) => document.getElementById(id);
@@ -587,14 +653,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const n = Number(s.currentPunchline);
             return Number.isFinite(n) ? Math.max(0, n) : DEFAULT_CURRENT_PUNCHLINE;
         };
-        const blank = () => Array.from({ length: 4 }, (_, i) => ({ rosterIdx: -1, ability: 'skill', currentPunchline: DEFAULT_CURRENT_PUNCHLINE, main: i === 0 }));
+        const fervorOf = (s) => {
+            if (!s || s.fervor === null || s.fervor === undefined || s.fervor === '') return DEFAULT_FERVOR;
+            const n = Number(s.fervor);
+            return Number.isFinite(n) ? Math.max(0, n) : DEFAULT_FERVOR;
+        };
+        const blank = () => Array.from({ length: 4 }, (_, i) => ({ rosterIdx: -1, ability: 'skill', currentPunchline: DEFAULT_CURRENT_PUNCHLINE, fervor: DEFAULT_FERVOR, main: i === 0 }));
         try {
             const saved = JSON.parse(localStorage.getItem('hsr_damage_team') || 'null');
             if (Array.isArray(saved) && saved.length === 4) {
                 const loaded = saved.map(s => ({
                     rosterIdx: Number.isInteger(s && s.rosterIdx) ? s.rosterIdx : -1,
-                    ability: ['basic', 'skill', 'elation', 'enhancedBasic', 'ult'].includes(s && s.ability) ? s.ability : 'skill',
+                    ability: ['basic', 'skill', 'elation', 'elationAllIn', 'enhancedBasic', 'ult'].includes(s && s.ability) ? s.ability : 'skill',
                     currentPunchline: punchlineOf(s),
+                    fervor: fervorOf(s),
                     main: !!(s && s.main)
                 }));
                 if (!loaded.some(s => s.main)) {
@@ -817,7 +889,10 @@ document.addEventListener('DOMContentLoaded', () => {
             def: base.def * (1 + ((trace.defPct || 0) + relic.defPct) / 100) + relic.defFlat
         };
         const traceAuto = def.traceCritDmgAuto || 0;
-        const traceNote = traceAuto ? ` The +${traceAuto}% CRIT DMG trace is added automatically in the formula.` : '';
+        const traceRateAuto = def.traceCritRateAuto || 0;
+        let traceNote = '';
+        if (traceAuto) traceNote += ` The +${traceAuto}% CRIT DMG trace is added automatically in the formula.`;
+        if (traceRateAuto) traceNote += ` The +${traceRateAuto}% CRIT Rate trace is added automatically in the formula.`;
 
         const total = readTotalStats(char);
         const hasTotal = total && [total.spd, total.critRate, total.critDmg, total.atk, total.def].some(v => v !== undefined);
@@ -827,7 +902,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 level,
                 eidolon,
                 spd: total.spd !== undefined ? total.spd : fallback.spd,
-                critRate: total.critRate !== undefined ? total.critRate : fallback.critRate,
+                critRate: total.critRate !== undefined ? Math.max(0, total.critRate - traceRateAuto) : fallback.critRate,
                 critDmg: Math.max(0, totalCritDmg - traceAuto),
                 atk: total.atk !== undefined ? total.atk : fallback.atk,
                 def: total.def !== undefined ? total.def : fallback.def,
@@ -898,12 +973,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const defaultAbility = def ? Object.keys(def.abilities)[0] : 'skill';
             const selectedAbility = (def && def.abilities[slot.ability]) ? slot.ability : defaultAbility;
             const punchlineVal = Number.isFinite(Number(slot.currentPunchline)) ? slot.currentPunchline : DEFAULT_CURRENT_PUNCHLINE;
-            const extraHtml = def && def.key === 'sparxie'
-                ? `<div class="slot-extra">
+            const fervorVal = Number.isFinite(Number(slot.fervor)) ? slot.fervor : DEFAULT_FERVOR;
+            let extraHtml = '';
+            if (def && def.key === 'sparxie') {
+                extraHtml = `<div class="slot-extra">
                     <label class="slot-extra-label" for="slotPunchline${i}">Punchline Currently Owned <span class="calc-note">Sparxie buffs</span></label>
                     <input type="number" id="slotPunchline${i}" class="slot-punchline" data-slot="${i}" min="0" step="1" value="${punchlineVal}">
-                </div>`
-                : '';
+                </div>`;
+            } else if (def && def.key === 'aventurine') {
+                extraHtml = `<div class="slot-extra">
+                    <label class="slot-extra-label" for="slotFervor${i}">Fervor <span class="calc-note">for All In!</span></label>
+                    <input type="number" id="slotFervor${i}" class="slot-fervor" data-slot="${i}" min="0" max="50" step="1" value="${fervorVal}">
+                </div>`;
+            }
             return `
                 <div class="team-slot" data-slot="${i}">
                     <div class="slot-label">Slot ${i + 1}</div>
@@ -968,6 +1050,18 @@ document.addEventListener('DOMContentLoaded', () => {
             inp.addEventListener('change', update);
         });
 
+        teamSlotsEl.querySelectorAll('.slot-fervor').forEach(inp => {
+            const update = (e) => {
+                const i = Number(e.currentTarget.dataset.slot);
+                const n = parseFloat(e.currentTarget.value);
+                team[i].fervor = Number.isFinite(n) ? Math.max(0, n) : DEFAULT_FERVOR;
+                saveTeamState();
+                onConfigChange();
+            };
+            inp.addEventListener('input', update);
+            inp.addEventListener('change', update);
+        });
+
         renderAllLcSections();
         updateTeamBuffVisibility();
     }
@@ -981,6 +1075,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!slot) return DEFAULT_CURRENT_PUNCHLINE;
         const n = parseFloat(slot.currentPunchline);
         return Number.isFinite(n) ? Math.max(0, n) : DEFAULT_CURRENT_PUNCHLINE;
+    }
+
+    function getAventurineFervor() {
+        const slot = team.find(s => {
+            const char = s.rosterIdx >= 0 && roster[s.rosterIdx] ? roster[s.rosterIdx] : null;
+            const def = char ? matchCharacterDef(char) : null;
+            return def && def.key === 'aventurine';
+        });
+        if (!slot) return DEFAULT_FERVOR;
+        const n = parseFloat(slot.fervor);
+        return Number.isFinite(n) ? Math.max(0, n) : DEFAULT_FERVOR;
     }
 
     // Show Elation setup only for selected Elation characters, and a team buff only for its owner.
@@ -1004,6 +1109,13 @@ document.addEventListener('DOMContentLoaded', () => {
             label.classList.toggle('hidden', !show);
             if (show) visibleCount++;
         });
+        document.querySelectorAll('.calc-toggle[data-min-eidolon]').forEach(label => {
+            const key = label.dataset.eidolonKey;
+            const min = Number(label.dataset.minEidolon) || 0;
+            const ids = CHAR_STAT_IDS[key];
+            const eid = ids ? readNum(ids.eidolon, 0) : 0;
+            if (eid < min) label.classList.add('hidden');
+        });
         const empty = $('teamBuffsEmpty');
         if (empty) empty.classList.toggle('hidden', visibleCount > 0);
         if (typeof updateSelectAllLabel === 'function') updateSelectAllLabel();
@@ -1020,7 +1132,15 @@ document.addEventListener('DOMContentLoaded', () => {
             ygZone: readChecked('chkYgZone'),
             greatBoon: readChecked('chkGreatBoon'),
             skillSp: readChecked('chkSkillSp'),
-            sparxieA6: readChecked('chkSparxieA6')
+            sparxieA6: readChecked('chkSparxieA6'),
+            avFervor: getAventurineFervor(),
+            avCritDmg: readChecked('chkAvCritDmg'),
+            evVuln: readChecked('chkEvVuln'),
+            mcUlt: readChecked('chkMcUlt'),
+            mcSkillVuln: readChecked('chkMcSkillVuln'),
+            ahaFaces: readChecked('chkAhaFaces'),
+            ahaCritDmg: readChecked('chkAhaCritDmg'),
+            ahaEmanator: readChecked('chkAhaEmanator')
         };
     }
 
@@ -1089,6 +1209,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const eid = (k) => (has(k) ? cfgs[k].eidolon : 0);
         const elationCount = entries.length;
         const charCtx = {};
+        const ahaAscended = has('aeonaha') && teamCfg.ahaFaces;
+        const mcUltActive = has('elationmc') && teamCfg.mcUlt;
+        const mcUltAllAllies = mcUltActive && ahaAscended;
+        const mcUltAllCritDmg = mcUltAllAllies ? (50 + (eid('aeonaha') >= 2 ? 30 : 20)) : 0;
+        const mcUltMainCritDmg = mcUltActive && !mcUltAllAllies ? 50 : 0;
+        const critDmgTeam = ((has('sparxie') && teamCfg.sparxieA6)
+            ? Math.min(teamCfg.currentPunchline * 8, 80)
+            : 0)
+            + lcCtx.team.critDmg
+            + (has('aventurine') && teamCfg.avCritDmg ? 48 : 0)
+            + (has('aeonaha') && teamCfg.ahaCritDmg ? 40 : 0)
+            + mcUltAllCritDmg;
+        const critRateTeam = lcCtx.team.critRate;
+        const merrymakingTeam = ((has('pearl') && eid('pearl') >= 2) ? 15 : 0)
+            + ((has('aeonaha') && eid('aeonaha') >= 1) ? 15 : 0);
 
         // Step 1: own Elation for each character (before team buffs)
         entries.forEach(e => {
@@ -1121,15 +1256,55 @@ document.addEventListener('DOMContentLoaded', () => {
                 parts.push({ label: `ATK trace A2 (ATK ${fmtInt(cfg.atk)})`, value: `+${fmtPct(atkTrace)}%` });
                 if (e4) parts.push({ label: 'E4 Elation buff', value: '+36%' });
                 charCtx[key] = { def: e.def, cfg, elation: value, elationParts: parts };
-            } else {
+            } else if (key === 'pearl') {
                 const defTrace = cfg.def >= 2400 ? 32 + Math.min(Math.floor((cfg.def - 2400) / 100), 36) * 3 : 0;
                 const value = cfg.elation + 10 + defTrace;
                 parts.push({ label: 'Elation (base + relics + LC)', value: `${fmtPct(cfg.elation)}%` });
                 parts.push({ label: 'Minor traces', value: '+10%' });
                 parts.push({ label: `DEF trace A2 (DEF ${fmtInt(cfg.def)})`, value: `+${fmtPct(defTrace)}%` });
                 charCtx[key] = { def: e.def, cfg, elation: value, elationParts: parts };
+            } else if (key === 'aventurine') {
+                const spdTrace = cfg.spd >= 140 ? 30 + Math.min(Math.max(cfg.spd - 140, 0), 200) : 0;
+                const a4Self = elationCount >= 2 ? 80 : 0;
+                const value = cfg.elation + 10 + spdTrace + a4Self;
+                parts.push({ label: 'Elation (base + relics + LC)', value: `${fmtPct(cfg.elation)}%` });
+                parts.push({ label: 'Minor traces', value: '+10%' });
+                parts.push({ label: `SPD trace A2 (SPD ${fmtPct(cfg.spd)})`, value: `+${fmtPct(spdTrace)}%` });
+                if (a4Self) parts.push({ label: 'A4 Revel in Raging Tides', value: `+${a4Self}%` });
+                charCtx[key] = { def: e.def, cfg, elation: value, elationParts: parts };
+            } else if (key === 'evanescia') {
+                const lcSelf = (lcCtx.perChar && lcCtx.perChar[key]) || {};
+                const e2Crit = cfg.eidolon >= 2 ? 36 : 0;
+                const mainCrit = (lcCtx.mainKey === key) ? (lcCtx.main.critDmg || 0) : 0;
+                const mcUltMainCrit = (lcCtx.mainKey === key) ? mcUltMainCritDmg : 0;
+                const selfCritDmg = cfg.critDmg + e2Crit + (lcSelf.critDmg || 0) + critDmgTeam + mainCrit + mcUltMainCrit;
+                const talentElation = 0.20 * selfCritDmg;
+                const value = cfg.elation + 18 + talentElation;
+                parts.push({ label: 'Elation (base + relics + LC)', value: `${fmtPct(cfg.elation)}%` });
+                parts.push({ label: 'Minor traces', value: '+18%' });
+                parts.push({ label: `Talent (20% of CRIT DMG ${fmtPct(selfCritDmg)}%)`, value: `+${fmtPct(talentElation)}%` });
+                charCtx[key] = { def: e.def, cfg, elation: value, elationParts: parts, talentElation };
+            } else if (key === 'elationmc') {
+                const atkTrace = Math.min(Math.floor(Math.max(cfg.atk - 1000, 0) / 200) * 10, 60);
+                const value = cfg.elation + atkTrace;
+                parts.push({ label: 'Elation (base + relics + LC)', value: `${fmtPct(cfg.elation)}%` });
+                parts.push({ label: `ATK trace A2 (ATK ${fmtInt(cfg.atk)})`, value: `+${fmtPct(atkTrace)}%` });
+                charCtx[key] = { def: e.def, cfg, elation: value, elationParts: parts };
+            } else if (key === 'aeonaha') {
+                const spdTrace = cfg.spd >= 150 ? 150 : (cfg.spd >= 125 ? 120 : 0);
+                const value = cfg.elation + spdTrace;
+                parts.push({ label: 'Elation (base + relics + LC)', value: `${fmtPct(cfg.elation)}%` });
+                parts.push({ label: `SPD trace A6 (SPD ${fmtPct(cfg.spd)})`, value: `+${fmtPct(spdTrace)}%` });
+                charCtx[key] = { def: e.def, cfg, elation: value, elationParts: parts };
             }
         });
+
+        if (has('aventurine') && elationCount >= 2) {
+            Object.keys(charCtx).forEach(key => {
+                charCtx[key].elation += 20;
+                charCtx[key].elationParts.push({ label: 'Aventurine A4 (all allies)', value: '+20%' });
+            });
+        }
 
         // Step 1b: own Light Cone conditional Elation buffs
         Object.keys(charCtx).forEach(key => {
@@ -1173,12 +1348,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 charCtx[key].elation += lcCtx.main.elation;
                 charCtx[key].elationParts.push({ label: 'Light Cone (Main Character)', value: `+${fmtPct(lcCtx.main.elation)}%` });
             }
+            if (key === lcCtx.mainKey) {
+                if (has('elationmc') && eid('elationmc') >= 2 && teamCfg.mcUlt) {
+                    charCtx[key].elation += 12;
+                    charCtx[key].elationParts.push({ label: 'Elation Trailblazer E2 Ultimate', value: '+12%' });
+                }
+                if (has('aeonaha') && teamCfg.ahaEmanator && key !== 'aeonaha') {
+                    charCtx[key].elation += 20;
+                    charCtx[key].elationParts.push({ label: 'Aeon Aha — Emanator of Elation', value: '+20%' });
+                }
+            }
         });
 
         // Step 4: team-wide damage buffs
         const vulnerability = enemy.extraVuln
             + (has('yaoguang') && teamCfg.ygSkillVuln ? ELATION_SKILL_VULN : 0)
             + (has('silverwolf') && eid('silverwolf') >= 1 ? 20 : 0)
+            + (has('evanescia') && teamCfg.evVuln ? 12 : 0)
+            + (has('elationmc') && eid('elationmc') >= 4 && teamCfg.mcSkillVuln ? 10 : 0)
             + lcCtx.enemy.vuln;
         const sparxieE1 = (has('sparxie') && eid('sparxie') >= 1)
             ? Math.min(teamCfg.currentPunchline * 1.5, 15)
@@ -1188,13 +1375,9 @@ document.addEventListener('DOMContentLoaded', () => {
             + (has('silverwolf') && eid('silverwolf') >= 6 ? 20 : 0)
             + (has('pearl') && eid('pearl') >= 6 ? 20 : 0)
             + sparxieE1;
-        const defIgnoreElation = enemy.extraDefIgnore + (has('yaoguang') && eid('yaoguang') >= 1 ? 20 : 0) + lcCtx.team.defIgnore;
-        const defIgnoreNormal = enemy.extraDefIgnore + lcCtx.team.defIgnore;
-        const merrymakingTeam = (has('pearl') && eid('pearl') >= 2) ? 15 : 0;
-        const critDmgTeam = ((has('sparxie') && teamCfg.sparxieA6)
-            ? Math.min(teamCfg.currentPunchline * 8, 80)
-            : 0) + lcCtx.team.critDmg;
-        const critRateTeam = lcCtx.team.critRate;
+        const avE4DefIgnore = (has('aventurine') && eid('aventurine') >= 4) ? 18 : 0;
+        const defIgnoreElation = enemy.extraDefIgnore + (has('yaoguang') && eid('yaoguang') >= 1 ? 20 : 0) + lcCtx.team.defIgnore + avE4DefIgnore;
+        const defIgnoreNormal = enemy.extraDefIgnore + lcCtx.team.defIgnore + avE4DefIgnore;
         const elationVulnerability = lcCtx.enemy.elationVuln;
 
         return {
@@ -1216,8 +1399,52 @@ document.addEventListener('DOMContentLoaded', () => {
             ygElation: has('yaoguang') ? charCtx.yaoguang.elation : 0,
             greatBoon: has('yaoguang') && teamCfg.greatBoon,
             skillSp: teamCfg.skillSp,
-            elationCount
+            elationCount,
+            avFervor: teamCfg.avFervor,
+            mcUlt: mcUltActive,
+            mcUltAllAllies,
+            mcUltMainCritDmg,
+            mcUltAllCritDmg,
+            ahaFaces: has('aeonaha') && teamCfg.ahaFaces,
+            ahaAscended,
+            ahaEidolon: has('aeonaha') ? eid('aeonaha') : 0
         };
+    }
+
+    function getTriggeredElationSkill(key, cfg, ability, ctx) {
+        const fixedPunchline = 20;
+        const zoneFor = (p) => computePunchlineZone(p);
+        switch (key) {
+            case 'yaoguang':
+                return { multiplier: 1.00, zoneMult: zoneFor(fixedPunchline) };
+            case 'silverwolf': {
+                const p = cfg.eidolon >= 4 ? fixedPunchline * 5 : fixedPunchline;
+                return { multiplier: 5.40, zoneMult: zoneFor(p) };
+            }
+            case 'sparxie': {
+                let m = 5.50;
+                if (cfg.eidolon >= 6) m += 0.25 * Math.min(fixedPunchline, 40);
+                return { multiplier: m, zoneMult: zoneFor(fixedPunchline) };
+            }
+            case 'pearl':
+                return { multiplier: 0, zoneMult: 1, noDamage: true };
+            case 'aventurine': {
+                if (ability === 'elationAllIn') {
+                    const fervorCap = cfg.eidolon >= 2 ? 50 : 30;
+                    const fervor = clamp(ctx.avFervor || 0, 0, fervorCap);
+                    return { multiplier: 0.60 + 1.80 + 0.21 * fervor, zoneMult: zoneFor(fixedPunchline) };
+                }
+                return { multiplier: 2.40, zoneMult: zoneFor(fixedPunchline) };
+            }
+            case 'evanescia':
+                return { multiplier: 1.10, zoneMult: zoneFor(fixedPunchline) };
+            case 'elationmc':
+                return { multiplier: 2.20, zoneMult: zoneFor(fixedPunchline) };
+            case 'aeonaha':
+                return { multiplier: 0.60, zoneMult: zoneFor(fixedPunchline) };
+            default:
+                return null;
+        }
     }
 
     function calculateCharacter(entry, cfg, ctx, enemy) {
@@ -1238,14 +1465,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const dmgBonus = (lcPer.dmgBonus || 0) + ((ctx.lcCtx && ctx.lcCtx.team.dmgBonus) || 0) + (lcMain.dmgBonus || 0);
         const dmgBonusMult = 1 + dmgBonus / 100;
 
+        const mainTarget = ctx.lcCtx && ctx.lcCtx.mainKey === key;
+
         // CRIT stats: build stats + permanent traces + team buffs + Light Cone + Silver Wolf Hidden MMR
-        let critRateUsed = cfg.critRate + (lcPer.critRate || 0) + (ctx.critRateTeam || 0) + (lcMain.critRate || 0);
+        let critRateUsed = cfg.critRate
+            + (def.traceCritRateAuto || 0)
+            + (lcPer.critRate || 0)
+            + (ctx.critRateTeam || 0)
+            + (lcMain.critRate || 0)
+            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 20 : 12) : 0);
         let critDmgTotal = cfg.critDmg
-            + (key === 'yaoguang' ? YG_TRACE_CRIT_DMG : 0)
+            + (def.traceCritDmgAuto || 0)
             + ctx.critDmgTeam
             + (lcPer.critDmg || 0)
             + (lcMain.critDmg || 0)
-            + (key === 'sparxie' && cfg.eidolon >= 2 ? 40 : 0);
+            + (key === 'sparxie' && cfg.eidolon >= 2 ? 40 : 0)
+            + (key === 'evanescia' && cfg.eidolon >= 2 ? 36 : 0)
+            + (mainTarget ? (ctx.mcUltMainCritDmg || 0) : 0)
+            + (key === 'elationmc' && cfg.eidolon >= 6 ? 100 : 0);
         if (key === 'silverwolf') {
             const mmr = cfg.mmr || 0;
             const rateNeeded = Math.max(0, 100 - critRateUsed);
@@ -1256,11 +1493,20 @@ document.addEventListener('DOMContentLoaded', () => {
             critDmgTotal += remainingPts * 0.80;
         }
 
-        const resPen = ctx.resPenBase + (key === 'sparxie' && cfg.eidolon >= 6 ? 20 : 0);
+        const resPen = ctx.resPenBase
+            + (key === 'sparxie' && cfg.eidolon >= 6 ? 20 : 0)
+            + (key === 'aventurine' && cfg.eidolon >= 1 ? 24 : 0)
+            + (key === 'evanescia' && cfg.eidolon >= 1 ? 20 : 0);
         let merrymaking = ctx.merrymakingTeam + (key === 'yaoguang' ? cfg.merrymaking : 0);
+        if (key === 'aventurine' && cfg.eidolon >= 6) merrymaking += 25;
+        if (key === 'evanescia' && cfg.eidolon >= 6) merrymaking += 15 + Math.floor(Math.min(ctx.bangerStacks, 1000) / 100) * 2;
 
-        const selfDefIgnoreElation = (lcPer.defIgnoreElation || 0) + (lcMain.defIgnoreElation || 0);
-        const selfDefIgnoreNormal = lcPer.defIgnoreNormal || 0;
+        const selfDefIgnoreElation = (lcPer.defIgnoreElation || 0) + (lcMain.defIgnoreElation || 0)
+            + (key === 'evanescia' && cfg.eidolon >= 4 ? 15 : 0)
+            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 60 : 30) : 0);
+        const selfDefIgnoreNormal = (lcPer.defIgnoreNormal || 0)
+            + (key === 'evanescia' && cfg.eidolon >= 4 ? 15 : 0)
+            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 60 : 30) : 0);
         const elationZones = computeZones(critRateUsed, critDmgTotal, enemy,
             ctx.vulnerability + (ctx.elationVulnerability || 0), resPen,
             ctx.defIgnoreElation + selfDefIgnoreElation, level);
@@ -1407,6 +1653,136 @@ document.addEventListener('DOMContentLoaded', () => {
                 isAttack = false;
                 notes.push('Ultimate deals no damage. It gains 20 Certified Banger and applies Deep Learning to the Aesthetic Archetype (another ally): action advance 10/15/30%, and with 4+ Elation characters an extra turn with 30 Certified Banger and 60 Punchline. The Archetype\'s enhanced attacks deal +60% Ice Elation DMG based on the Archetype\'s stats (3 charges).');
             }
+        } else if (key === 'aventurine') {
+            const fervorCap = cfg.eidolon >= 2 ? 50 : 30;
+            const fervor = clamp(ctx.avFervor || 0, 0, fervorCap);
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Dead Center, the Torrent Hits', 1.00);
+                notes.push('Basic ATK deals 100% ATK Quantum DMG to 1 target in 4 hits.');
+            } else if (ability === 'skill') {
+                addAtk('Skill — Kill Shot, the Sands Boil', 2.40);
+                addElation('Talent — Certified Banger Elation DMG', 0.40);
+                notes.push('Skill deals 240% ATK AoE, gains 4 Punchline and 4 Fervor. While holding Certified Banger it also deals 40% Quantum Elation DMG (Lv10).');
+            } else if (ability === 'elation') {
+                pocketLabel = 'Punchline';
+                pocketStacks = ctx.ahaPunchline;
+                pocketMult = computePunchlineZone(pocketStacks);
+                addElation('Elation Skill — Cheers! To Summer\'s Blaze AoE', 0.60);
+                addElation('Elation Skill — 10 random hits (18% each)', 1.80);
+                notes.push('Cheers! To Summer\'s Blaze is used in Aha Instant with Punchline. It deals 60% AoE + 10 random hits of 18% (Lv10).');
+            } else if (ability === 'elationAllIn') {
+                pocketLabel = 'Punchline';
+                pocketStacks = ctx.ahaPunchline;
+                pocketMult = computePunchlineZone(pocketStacks);
+                addElation('All In! — AoE', 0.60);
+                addElation('All In! — 10 random hits (18% each)', 1.80);
+                if (fervor > 0) addElation(`All In! — Fervor consumed ×${fmtPct(fervor)} (21% each)`, 0.21 * fervor);
+                notes.push(`All In! To Summer's Blaze consumes all Fervor (${fmtPct(fervor)}/${fervorCap}) and adds 1 instance of 21% Elation DMG per Fervor point (Lv10). Fervor is set in the team slot.`);
+            } else {
+                addAtk('Ultimate — Grand Slam, Crest That High Tide', 4.00);
+                addElation('Talent — Certified Banger Elation DMG', 0.72);
+                notes.push('Ultimate deals 400% ATK AoE and, while holding Certified Banger, 72% Quantum Elation DMG (Lv10). It gains 6 Punchline and 8 Fervor and gives +30% SPD for 4 turns (the SPD buff is not applied to the SPD trace).');
+            }
+            if (cfg.eidolon >= 4) notes.push('E4: all allies ignore 18% of enemy DEF (applied automatically at E4).');
+            notes.push('A6 gives Aventurine himself +48% CRIT DMG permanently (applied automatically). The team buff gives all allies, including Aventurine, another +48% CRIT DMG.');
+            notes.push('Fervor: gains 1 after a teammate attacks (2 after own attacks via trace), cap 30 (50 at E2). At 10 Fervor (E1: 10/20/30; E2: also 40/50) it triggers a free Cheers! with fixed 20 Punchline (not added to this card).');
+        } else if (key === 'evanescia') {
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Syllabus: Pop Quiz', 1.00);
+                notes.push('Basic ATK deals 100% ATK Physical DMG to 1 target.');
+            } else if (ability === 'skill') {
+                addAtk('Skill — Main target', 3.00);
+                addElation('Talent — Certified Banger Elation DMG', 0.16);
+                notes.push('Skill deals 300% ATK to the main target and 150% to adjacent targets (Lv10), and gains 10 Punchline. Only the main target is counted here. While holding Certified Banger it deals an extra 16% Physical Elation DMG to targets hit.');
+            } else if (ability === 'elation') {
+                pocketLabel = 'Punchline';
+                pocketStacks = ctx.ahaPunchline;
+                pocketMult = computePunchlineZone(pocketStacks);
+                addElation('Elation Skill — Scarlet: Elation or Execution', 1.10);
+                notes.push('Elation Skill deals 110% Physical Elation DMG to all enemies (Lv10) and gains 5 Certified Banger.');
+                if (cfg.eidolon >= 1) notes.push('E1: Master Fox follow-up triggers 1 extra Elation Skill, and Elation Skill grants +10 Certified Banger.');
+            } else {
+                addAtk('Ultimate — AoE', 1.60);
+                addAtk('Ultimate — 5 random hits (120% each)', 6.00);
+                const ultBanger = Math.max(ctx.bangerStacks, 480);
+                const ultMult = computePunchlineZone(ultBanger);
+                addElation('Ultimate — Talent Elation DMG to all enemies', 0.24, { zoneMult: ultMult });
+                addElation('Ultimate — Talent Elation DMG to random targets', 0.28, { zoneMult: ultMult });
+                notes.push(`Ultimate deals 160% ATK AoE + 5 × 120% ATK (Lv10). While holding Certified Banger it deals extra 24% Elation DMG to all enemies and 28% to random targets, using Certified Banger stacks of at least 480 (${fmtPct(ultBanger)} used).`);
+                if (cfg.eidolon >= 6) notes.push('E6: first Ultimate after entering battle restores 120 Energy; every 4 more Ultimates trigger again.');
+            }
+            notes.push(`Talent: Evanescia gains Elation equal to 20% of her CRIT DMG (+${fmtPct(ctx.charCtx.evanescia.talentElation || 0)}% included). Master Fox follow-up (100% ATK + 25% Elation DMG at Lv10) triggers after 240 accumulated Energy; it is not added to this card.`);
+            notes.push('A6 Best All Blooms: when a teammate\'s Certified Banger ends, Evanescia converts 50% of it into her own Certified Banger (not added to this card).');
+        } else if (key === 'elationmc') {
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Make Some Noise', 1.00);
+                notes.push('Basic ATK deals 100% ATK Lightning DMG to 1 target.');
+            } else if (ability === 'skill') {
+                addAtk('Skill — Let the Storm Rage On', 0.60);
+                addElation('Talent — Certified Banger Elation DMG', 0.30);
+                notes.push('Skill deals 60% ATK AoE (Lv10) and gains 20 Certified Banger. While holding Certified Banger it also deals 30% Lightning Elation DMG to all enemies, using the highest Certified Banger among allies.');
+            } else if (ability === 'elation') {
+                pocketLabel = 'Punchline';
+                pocketStacks = ctx.ahaPunchline;
+                pocketMult = computePunchlineZone(pocketStacks);
+                addElation('Elation Skill — 8 random hits (20% each)', 1.60);
+                addElation('Elation Skill — Final distributed hit', 0.60);
+                notes.push('Elation Skill deals 8 random hits of 20% plus a final 60% hit split evenly among all enemies (Lv10).');
+            } else {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Ultimate (Lv10) gives one ally +50% CRIT DMG for 3 turns and triggers their Elation Skill once using a fixed 20 Punchline. The triggered Elation Skill is added to the Main Character\'s card if they have one. Gains 5 Punchline. With Aeon ★ Aha Faces of Elation active, the CRIT DMG buff becomes +70% (+80% at Aha E2) for all allies, and if the target is Aeon ★ Aha, the Trailblazer\'s own Elation Skill also triggers with ×3 multiplier (×4 at Aha E2) using Party Trick.');
+                if (cfg.eidolon >= 2) notes.push('E2: Ultimate also gives the Main Character +12% Elation for 2 turns.');
+            }
+            if (cfg.eidolon >= 4) notes.push('E4: using Elation Skill makes enemies take +10% DMG for 2 turns (Team Buffs toggle).');
+            if (cfg.eidolon >= 6) notes.push('E6: using Elation Skill gives this unit +100% CRIT DMG for 3 turns (applied automatically at E6).');
+            notes.push('Trace On Cloud Nine: Elation +10% per 200 ATK over 1000 (max +60%), applied automatically.');
+            notes.push('Certified Banger is shared by the team. The Skill\'s extra Elation DMG uses the highest Certified Banger among allies (the team Certified Banger input).');
+        } else if (key === 'aeonaha') {
+            if (ability === 'basic') {
+                addElation('Basic ATK — Starfrost, Showtime!', 0.50);
+                notes.push('Basic ATK deals 50% (Lv6) Quantum Elation DMG to 1 target and always uses Certified Banger stacks.');
+            } else if (ability === 'skill') {
+                addElation('Skill — Follow-up ATK (This Emanator Was Certified by Aha™)', 0.50);
+                notes.push('Skill grants one ally (not Aha) the Emanator of Elation state (+20% Elation at Lv10; applied to the Main Character when its toggle is on, unless Aha is the Main Character) and deals 50% Quantum Elation DMG to all enemies as a follow-up attack, using Certified Banger.');
+                notes.push('A2: the follow-up attack also deals 20% Elation DMG of the Emanator\'s Type and recovers 1 Skill Point (not added here).');
+            } else if (ability === 'elation') {
+                pocketLabel = 'Punchline';
+                pocketStacks = ctx.ahaPunchline;
+                pocketMult = computePunchlineZone(pocketStacks);
+                addElation('Elation Skill — Yes Aha At Full Moon (AoE)', 0.60);
+                notes.push(`Elation Skill deals 60% Quantum Elation DMG to all enemies (Lv10) at the end of Aha Instant, plus True DMG equal to ${cfg.eidolon >= 4 ? 25 : 20}% of all non-True DMG dealt by allies during that Aha Instant, split evenly (True DMG is not added to this card).`);
+            } else {
+                addElation('Ultimate — Aha! Let There Be Laughter (AoE)', 2.00);
+                addElation('Ultimate — 5 random hits (60% each)', 3.00);
+                notes.push('Ultimate costs 8 Wishpower, deals 200% Elation DMG to all enemies plus 5 hits of 60% (Lv10), advances Aha by 20% and grants Faces of Elation for 3 turns. It always uses Certified Banger.');
+            }
+            notes.push('Talent: after allies\' Punchline reaches 40 for the first time, all allies gain +40% CRIT DMG for 3 turns (Team Buffs toggle). During Faces of Elation, Aha gains +12% CRIT Rate and ignores 30% DEF (E2: +20% CRIT Rate and 60% DEF ignore).');
+            notes.push('A6 A Box of Everything: Elation +120% at 125 SPD or +150% at 150 SPD (applied automatically). E1 gives all allies +15% Elation Merrymaking when Aha is in the team (applied automatically).');
+            if (cfg.eidolon >= 2) notes.push('E2: enhances Path of Elation Ascension effects for all Elation allies (Trailblazer: Ultimate CRIT DMG +30% instead of +20%, triggered Elation Skill multiplier +300% instead of +200%).');
+            if (cfg.eidolon >= 4) notes.push('E4: Elation Skill True DMG multiplier +25% of original; when Aha deals Elation DMG, an additional 100% of teammates\' cumulative Certified Banger is counted (not added to this card).');
+            if (cfg.eidolon >= 6) notes.push('E6: enemies always carry Elation Debt of at least 20% of Max HP; after the first Ultimate, Aha advances by 100% and gains 100 Punchline (not applied here).');
+        }
+
+        // Elation Trailblazer Ultimate: trigger the Main Character's Elation Skill once (fixed 20 Punchline)
+        if (mainTarget && ctx.mcUlt) {
+            const extra = getTriggeredElationSkill(key, cfg, ability, ctx);
+            if (extra && extra.multiplier > 0) {
+                addElation('Extra Elation Skill (Elation Trailblazer Ultimate — 20 Punchline)', extra.multiplier, { zoneMult: extra.zoneMult });
+                noDamage = false;
+                isAttack = true;
+                notes.push('Elation Trailblazer Ultimate triggers the Main Character\'s Elation Skill once with a fixed 20 Punchline.');
+            } else if (extra && extra.noDamage) {
+                notes.push('Elation Trailblazer Ultimate triggers the Main Character\'s Elation Skill, but it deals no damage.');
+            }
+        }
+        // Aeon ★ Aha special: when the Ultimate targets Aha during Faces of Elation, the Trailblazer's own Elation Skill triggers first
+        if (key === 'elationmc' && ctx.mcUlt && ctx.lcCtx.mainKey === 'aeonaha' && ctx.ahaAscended) {
+            const factor = (ctx.ahaEidolon >= 2) ? 4 : 3;
+            addElation(`Extra Elation Skill (Ultimate on Aeon ★ Aha — Party Trick ×${factor})`, 2.20 * factor, { zoneMult: computePunchlineZone(ctx.bangerStacks) });
+            noDamage = false;
+            isAttack = true;
+            notes.push(`Ultimate targets Aeon ★ Aha during Faces of Elation: the Trailblazer's own Elation Skill triggers first with ×${factor} multiplier, using Party Trick (Certified Banger) stacks.`);
         }
 
         // Yao Guang Talent: Great Boon (triggers after any ally attack while she holds Certified Banger)
@@ -1624,6 +2000,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ===== Events =====
     function onConfigChange() {
+        updateTeamBuffVisibility();
         if (hasCalculated) calculateAndRender();
     }
 
@@ -1656,7 +2033,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const TEAM_BUFF_IDS = ['chkUltResPen', 'chkSkillVuln', 'chkYgZone', 'chkGreatBoon', 'chkSkillSp', 'chkSparxieA6'];
+    const TEAM_BUFF_IDS = ['chkUltResPen', 'chkSkillVuln', 'chkYgZone', 'chkGreatBoon', 'chkSkillSp', 'chkSparxieA6', 'chkAvCritDmg', 'chkEvVuln', 'chkMcUlt', 'chkMcSkillVuln', 'chkAhaEmanator', 'chkAhaFaces', 'chkAhaCritDmg'];
     const selectAllBtn = $('teamBuffsSelectAll');
     function getVisibleTeamBuffNodes() {
         return TEAM_BUFF_IDS
@@ -1689,11 +2066,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const CONFIG_INPUT_IDS = [
         'teamCertifiedBanger', 'teamAhaPunchline',
         'chkUltResPen', 'chkSkillVuln', 'chkYgZone', 'chkGreatBoon', 'chkSkillSp', 'chkSparxieA6',
+        'chkAvCritDmg', 'chkEvVuln', 'chkMcUlt', 'chkMcSkillVuln', 'chkAhaEmanator', 'chkAhaFaces', 'chkAhaCritDmg',
         'ygLevel', 'ygEidolon', 'ygSpd', 'ygCritRate', 'ygCritDmg', 'ygAtk', 'ygBaseElation', 'ygRelicElation',
         'ygLcElation', 'ygMerrymaking',
         'swLevel', 'swEidolon', 'swSpd', 'swCritRate', 'swCritDmg', 'swAtk', 'swElation', 'swMmr',
         'spLevel', 'spEidolon', 'spSpd', 'spCritRate', 'spCritDmg', 'spAtk', 'spElation', 'spEngagement',
         'peLevel', 'peEidolon', 'peSpd', 'peCritRate', 'peCritDmg', 'peDef', 'peElation',
+        'avLevel', 'avEidolon', 'avSpd', 'avCritRate', 'avCritDmg', 'avAtk', 'avElation',
+        'evLevel', 'evEidolon', 'evSpd', 'evCritRate', 'evCritDmg', 'evAtk', 'evElation',
+        'mcLevel', 'mcEidolon', 'mcSpd', 'mcCritRate', 'mcCritDmg', 'mcAtk', 'mcElation',
+        'ahLevel', 'ahEidolon', 'ahSpd', 'ahCritRate', 'ahCritDmg', 'ahAtk', 'ahElation',
         'enemyLevel', 'enemyExtraDefIgnore', 'enemyExtraVuln', 'enemyExtraResPen', 'enemyDmgReduction'
     ];
     CONFIG_INPUT_IDS.forEach(id => {
@@ -1728,6 +2110,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderTeamSlots();
         Object.keys(CHARACTER_DEFS).forEach(key => prefillCharacter(key));
+        updateTeamBuffVisibility();
     }
 
     init();

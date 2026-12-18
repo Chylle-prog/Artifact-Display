@@ -73,15 +73,43 @@
                     <span>Yao Guang Great Boon active — each ally attack triggers 20% Elation DMG</span>
                 </label>
                 <label class="calc-toggle" data-buff-owner="yaoguang">
-                    <input type="checkbox" id="chkSkillSp">
+                    <input type="checkbox" id="chkSkillSp" checked>
                     <span>Attack consumes SP — +1 Great Boon trigger</span>
                 </label>
                 <label class="calc-toggle" data-buff-owner="sparxie">
                     <input type="checkbox" id="chkSparxieA6" checked>
                     <span>Sparxie A6 active — all allies +8% CRIT DMG per Punchline owned (max +80%)</span>
                 </label>
+                <label class="calc-toggle" data-buff-owner="aventurine">
+                    <input type="checkbox" id="chkAvCritDmg" checked>
+                    <span>Aventurine • Waveflair A6 active — all allies (including Aventurine) +48% CRIT DMG (teammate attacked, 3 turns)</span>
+                </label>
+                <label class="calc-toggle" data-buff-owner="evanescia">
+                    <input type="checkbox" id="chkEvVuln" checked>
+                    <span>Evanescia A4 active — Master Fox attacked, enemy takes +12% DMG (3 turns)</span>
+                </label>
+                <label class="calc-toggle" data-buff-owner="elationmc">
+                    <input type="checkbox" id="chkMcUlt" checked>
+                    <span>Elation Trailblazer Ultimate active — Main Character +50% CRIT DMG (E2: +12% Elation). With Aeon ★ Aha Faces of Elation: +70% (+80% at Aha E2) CRIT DMG to all allies</span>
+                </label>
+                <label class="calc-toggle" data-buff-owner="elationmc" data-min-eidolon="4" data-eidolon-key="elationmc">
+                    <input type="checkbox" id="chkMcSkillVuln" checked>
+                    <span>Elation Trailblazer E4 active — used Elation Skill, enemy takes +10% DMG (2 turns)</span>
+                </label>
+                <label class="calc-toggle" data-buff-owner="aeonaha">
+                    <input type="checkbox" id="chkAhaEmanator" checked>
+                    <span>Aeon ★ Aha Skill active — Main Character (not Aha) is Emanator of Elation: +20% Elation</span>
+                </label>
+                <label class="calc-toggle" data-buff-owner="aeonaha">
+                    <input type="checkbox" id="chkAhaFaces" checked>
+                    <span>Aeon ★ Aha Faces of Elation active — Aha +12% CRIT Rate and ignores 30% DEF (E2: 20% / 60%)</span>
+                </label>
+                <label class="calc-toggle" data-buff-owner="aeonaha">
+                    <input type="checkbox" id="chkAhaCritDmg" checked>
+                    <span>Aeon ★ Aha Talent active — allies' Punchline reached 40, all allies +40% CRIT DMG (3 turns)</span>
+                </label>
                 <p class="calc-hint hidden" id="teamBuffsEmpty" style="margin: 0.6rem 0 0 0;">
-                    No selected character has a team buff yet. Pick Yao Guang or Sparxie to see their buffs.
+                    No selected character has a team buff yet. Pick an Elation character with a team buff to see it here.
                 </p>
             </div>
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
@@ -344,6 +372,94 @@
                 Archetype's stats. A2 gives +32% Elation at 2400+ DEF, plus +3% per 100 DEF over 2400 (max +140%). E1 gives
                 all allies +10/20/60% Elation; E2 gives all allies +15% Merrymaking; E6 gives +20% RES PEN and adds 240%
                 Elation DMG to Pearl's Enhanced Basic (based on the Archetype's stats).
+            </p>
+        </section>
+
+        <!-- Aventurine Waveflair Setup -->
+        <section id="avConfigSection" class="card hidden char-setup-card" data-setup-key="aventurine">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                <h2 class="calc-section-title" style="margin-bottom: 0;">Aventurine • Waveflair — Setup</h2>
+                <button type="button" class="btn secondary load-char-stats" data-key="aventurine" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+            </div>
+            <p class="calc-hint" id="avStatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+            <div class="calc-grid">
+                <div class="calc-field"><label for="avLevel">Level</label><input type="number" id="avLevel" value="80" step="1"></div>
+                <div class="calc-field"><label for="avEidolon">Eidolon</label><select id="avEidolon" class="calc-select"><option value="0" selected>E0</option><option value="1">E1</option><option value="2">E2</option><option value="3">E3</option><option value="4">E4</option><option value="5">E5</option><option value="6">E6</option></select></div>
+                <div class="calc-field"><label for="avSpd">SPD</label><input type="number" id="avSpd" value="116" step="0.1"></div>
+                <div class="calc-field"><label for="avCritRate">CRIT Rate (%)</label><input type="number" id="avCritRate" value="5" step="0.1"></div>
+                <div class="calc-field"><label for="avCritDmg">CRIT DMG (%) <span class="calc-note">+48% trace auto</span></label><input type="number" id="avCritDmg" value="50" step="0.1"></div>
+                <div class="calc-field"><label for="avAtk">ATK</label><input type="number" id="avAtk" value="485" step="1"></div>
+                <div class="calc-field"><label for="avElation">Elation (%) <span class="calc-note">base + relics + LC</span></label><input type="number" id="avElation" value="100" step="0.1"></div>
+            </div>
+            <div class="char-lc-section" data-key="aventurine"></div>
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                Basic ATK: 100% ATK. Skill: 240% ATK AoE + 40% Elation DMG (Certified Banger, Lv10). Ultimate: 400% ATK AoE + 72% Elation DMG. Elation Skills: Cheers! 60% AoE + 10 × 18%; All In! adds 1 × 21% Elation hit per Fervor consumed (Fervor is set in the team slot). Traces: A2 +30% Elation at 140 SPD (+1% per SPD over, max +200%); A4 with another Elation ally gives all allies +20% Elation and Aventurine +80%; A6 +48% CRIT DMG (self, auto) and all allies +48% CRIT DMG when a teammate attacks; E1 +24% RES PEN; E4 Skill makes all allies ignore 18% DEF; E6 +25% Merrymaking.
+            </p>
+        </section>
+
+        <!-- Evanescia Setup -->
+        <section id="evConfigSection" class="card hidden char-setup-card" data-setup-key="evanescia">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                <h2 class="calc-section-title" style="margin-bottom: 0;">Evanescia — Setup</h2>
+                <button type="button" class="btn secondary load-char-stats" data-key="evanescia" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+            </div>
+            <p class="calc-hint" id="evStatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+            <div class="calc-grid">
+                <div class="calc-field"><label for="evLevel">Level</label><input type="number" id="evLevel" value="80" step="1"></div>
+                <div class="calc-field"><label for="evEidolon">Eidolon</label><select id="evEidolon" class="calc-select"><option value="0" selected>E0</option><option value="1">E1</option><option value="2">E2</option><option value="3">E3</option><option value="4">E4</option><option value="5">E5</option><option value="6">E6</option></select></div>
+                <div class="calc-field"><label for="evSpd">SPD</label><input type="number" id="evSpd" value="109" step="0.1"></div>
+                <div class="calc-field"><label for="evCritRate">CRIT Rate (%) <span class="calc-note">+30% trace auto</span></label><input type="number" id="evCritRate" value="5" step="0.1"></div>
+                <div class="calc-field"><label for="evCritDmg">CRIT DMG (%)</label><input type="number" id="evCritDmg" value="50" step="0.1"></div>
+                <div class="calc-field"><label for="evAtk">ATK</label><input type="number" id="evAtk" value="737" step="1"></div>
+                <div class="calc-field"><label for="evElation">Elation (%) <span class="calc-note">base + relics + LC</span></label><input type="number" id="evElation" value="100" step="0.1"></div>
+            </div>
+            <div class="char-lc-section" data-key="evanescia"></div>
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                Basic ATK: 100% ATK. Skill: 300% ATK main + 150% adjacent + 16% Elation DMG (Certified Banger, Lv10). Ultimate: 160% ATK AoE + 5 × 120% ATK, plus 24% / 28% Elation DMG (uses at least 480 Certified Banger). Elation Skill: 110% Elation AoE. Talent: Elation +20% of CRIT DMG. Traces: +30% CRIT Rate (auto), A4 Master Fox gives +12% vulnerability; E1 +20% RES PEN; E2 +36% CRIT DMG; E4 ignores 15% DEF; E6 +15% Merrymaking plus +2% per 100 Certified Banger (max 1000). Master Fox follow-up is not added to the ability cards.
+            </p>
+        </section>
+
+        <!-- Elation Trailblazer Setup -->
+        <section id="mcConfigSection" class="card hidden char-setup-card" data-setup-key="elationmc">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                <h2 class="calc-section-title" style="margin-bottom: 0;">Trailblazer • Elation — Setup</h2>
+                <button type="button" class="btn secondary load-char-stats" data-key="elationmc" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+            </div>
+            <p class="calc-hint" id="mcStatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+            <div class="calc-grid">
+                <div class="calc-field"><label for="mcLevel">Level</label><input type="number" id="mcLevel" value="80" step="1"></div>
+                <div class="calc-field"><label for="mcEidolon">Eidolon</label><select id="mcEidolon" class="calc-select"><option value="0" selected>E0</option><option value="1">E1</option><option value="2">E2</option><option value="3">E3</option><option value="4">E4</option><option value="5">E5</option><option value="6">E6</option></select></div>
+                <div class="calc-field"><label for="mcSpd">SPD</label><input type="number" id="mcSpd" value="106" step="0.1"></div>
+                <div class="calc-field"><label for="mcCritRate">CRIT Rate (%) <span class="calc-note">+15% trace auto</span></label><input type="number" id="mcCritRate" value="5" step="0.1"></div>
+                <div class="calc-field"><label for="mcCritDmg">CRIT DMG (%)</label><input type="number" id="mcCritDmg" value="50" step="0.1"></div>
+                <div class="calc-field"><label for="mcAtk">ATK</label><input type="number" id="mcAtk" value="465" step="1"></div>
+                <div class="calc-field"><label for="mcElation">Elation (%) <span class="calc-note">base + relics + LC</span></label><input type="number" id="mcElation" value="100" step="0.1"></div>
+            </div>
+            <div class="char-lc-section" data-key="elationmc"></div>
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                Support. Basic ATK: 100% ATK. Skill: 60% ATK AoE + 30% Elation DMG (Certified Banger, Lv10), gains 20 Certified Banger. Ultimate: no damage; gives one ally (Main Character) +50% CRIT DMG for 3 turns and triggers their Elation Skill (not added to this card). Elation Skill: 8 × 20% + 60% Elation (Lv10). Traces: A2 On Cloud Nine gives +10% Elation per 200 ATK over 1000 (max +60%); +15% CRIT Rate (auto). E2 Ult gives Main Character +12% Elation; E4 Elation Skill gives +10% vulnerability; E6 Elation Skill gives self +100% CRIT DMG.
+            </p>
+        </section>
+
+        <!-- Aeon Aha Setup -->
+        <section id="ahConfigSection" class="card hidden char-setup-card" data-setup-key="aeonaha">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                <h2 class="calc-section-title" style="margin-bottom: 0;">Aeon ★ Aha — Setup</h2>
+                <button type="button" class="btn secondary load-char-stats" data-key="aeonaha" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+            </div>
+            <p class="calc-hint" id="ahStatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+            <div class="calc-grid">
+                <div class="calc-field"><label for="ahLevel">Level</label><input type="number" id="ahLevel" value="80" step="1"></div>
+                <div class="calc-field"><label for="ahEidolon">Eidolon</label><select id="ahEidolon" class="calc-select"><option value="0" selected>E0</option><option value="1">E1</option><option value="2">E2</option><option value="3">E3</option><option value="4">E4</option><option value="5">E5</option><option value="6">E6</option></select></div>
+                <div class="calc-field"><label for="ahSpd">SPD</label><input type="number" id="ahSpd" value="99" step="0.1"></div>
+                <div class="calc-field"><label for="ahCritRate">CRIT Rate (%)</label><input type="number" id="ahCritRate" value="5" step="0.1"></div>
+                <div class="calc-field"><label for="ahCritDmg">CRIT DMG (%)</label><input type="number" id="ahCritDmg" value="50" step="0.1"></div>
+                <div class="calc-field"><label for="ahAtk">ATK</label><input type="number" id="ahAtk" value="679" step="1"></div>
+                <div class="calc-field"><label for="ahElation">Elation (%) <span class="calc-note">base + relics + LC</span></label><input type="number" id="ahElation" value="100" step="0.1"></div>
+            </div>
+            <div class="char-lc-section" data-key="aeonaha"></div>
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                All Aha damage is Elation DMG using Certified Banger (except the Elation Skill, which uses Punchline). Basic ATK: 50% Elation (Lv6). Skill: 50% Elation AoE follow-up + Emanator of Elation on Main Character (+20% Elation). Ultimate: 200% Elation AoE + 5 × 60% Elation, grants Faces of Elation (+12% CRIT Rate, 30% DEF ignore; E2: 20% / 60%). Elation Skill: 60% Elation AoE + True DMG. Traces: A6 +120% Elation at 125 SPD / +150% at 150 SPD; E1 gives all allies +15% Elation Merrymaking; Talent gives all allies +40% CRIT DMG when allies' Punchline reaches 40.
             </p>
         </section>
 
