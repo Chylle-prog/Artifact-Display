@@ -39,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const gameSelect = document.getElementById('gameSelect');
     const appTitle = document.getElementById('appTitle');
     const appSubtitle = document.getElementById('appSubtitle');
+    const damageCalcBtn = document.getElementById('damageCalcBtn');
 
     let currentGame = localStorage.getItem('archive_current_game') || 'hsr';
     let activeTab = 'all';
@@ -141,6 +142,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function applyGameModeUI() {
         cachedCharacters = [];
+        if (damageCalcBtn) {
+            damageCalcBtn.classList.toggle('hidden', currentGame !== 'hsr');
+        }
         if (characterGrid) {
             characterGrid.innerHTML = '<div class="placeholder-msg">Enter UID and search to see characters.</div>';
         }
@@ -1275,6 +1279,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function saveHsrRosterCache() {
+        if (currentGame !== 'hsr') return;
+        try {
+            const uid = (uidInput?.value || '').trim() || localStorage.getItem('hsr_uid') || '';
+            const serialized = JSON.stringify({
+                uid,
+                source: cachedSource,
+                savedAt: Date.now(),
+                characters: cachedCharacters
+            });
+            if (uid) localStorage.setItem(`hsr_roster_cache_${uid}`, serialized);
+            localStorage.setItem('hsr_roster_cache', serialized);
+        } catch (e) {
+            console.warn('Could not cache HSR roster for damage calculator:', e);
+        }
+    }
+
     async function fetchShowcase(uid) {
         if (currentGame === 'zzz') {
             throw new Error('Public showcase is not available for ZZZ. Please provide your HoYoLAB ltoken_v2 & ltuid_v2 in settings.');
@@ -1293,6 +1314,7 @@ document.addEventListener('DOMContentLoaded', () => {
             cachedCharacters = data.characters || [];
         }
         cachedSource = 'showcase';
+        saveHsrRosterCache();
         renderCurrentView();
     }
 
@@ -1343,6 +1365,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         cachedSource = 'hoyolab';
+        saveHsrRosterCache();
         renderCurrentView();
     }
 

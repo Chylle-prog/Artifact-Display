@@ -20,13 +20,16 @@
                 <p id="appSubtitle" style="margin: 0.2rem 0 0 0; color: var(--text-dim);">Access your Honkai Star Rail
                     Roster</p>
             </div>
-            <div style="position: relative;">
-                <select id="gameSelect"
-                    style="background: rgba(15, 17, 26, 0.75); backdrop-filter: blur(12px); border: 1px solid var(--primary); color: #fff; font-weight: 600; padding: 0.65rem 1.2rem; border-radius: 20px; cursor: pointer; outline: none; font-size: 0.95rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); transition: all 0.2s ease;">
-                    <option value="hsr" style="background: #141726; color: #fff;">💫 Honkai: Star Rail</option>
-                    <option value="genshin" style="background: #141726; color: #fff;">⚔️ Genshin Impact</option>
-                    <option value="zzz" style="background: #141726; color: #fff;">⚡ Zenless Zone Zero</option>
-                </select>
+            <div class="header-actions">
+                <a href="damage.html" id="damageCalcBtn" class="btn primary calc-link-btn">⚔ Damage Calculator</a>
+                <div style="position: relative;">
+                    <select id="gameSelect"
+                        style="background: rgba(15, 17, 26, 0.75); backdrop-filter: blur(12px); border: 1px solid var(--primary); color: #fff; font-weight: 600; padding: 0.65rem 1.2rem; border-radius: 20px; cursor: pointer; outline: none; font-size: 0.95rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); transition: all 0.2s ease;">
+                        <option value="hsr" style="background: #141726; color: #fff;">💫 Honkai: Star Rail</option>
+                        <option value="genshin" style="background: #141726; color: #fff;">⚔️ Genshin Impact</option>
+                        <option value="zzz" style="background: #141726; color: #fff;">⚡ Zenless Zone Zero</option>
+                    </select>
+                </div>
             </div>
         </header>
 

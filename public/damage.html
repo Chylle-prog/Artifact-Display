@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damage Calculator - Astral Archive</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="glass-bg"></div>
+
+    <div class="container">
+        <header class="calc-header">
+            <div>
+                <h1 id="appTitle" style="margin: 0;">Damage Calculator</h1>
+                <p style="margin: 0.2rem 0 0 0; color: var(--text-dim);">Honkai: Star Rail — Team Elation Damage</p>
+            </div>
+            <a href="index.html" class="btn secondary calc-back-btn">← Back to Roster</a>
+        </header>
+
+        <div id="rosterNotice" class="card hidden" style="font-size: 0.9rem; line-height: 1.5;"></div>
+
+        <!-- Team Selection -->
+        <section class="card">
+            <h2 class="calc-section-title">Team — Pick 4 Characters</h2>
+            <p class="calc-hint">Pick 4 characters from your roster and choose which ability each one uses. Then press Calculate Damage.</p>
+            <div id="teamSlots" class="team-slots"></div>
+            <div id="teamStatus" class="calc-status hidden"></div>
+            <div class="calc-actions">
+                <button type="button" id="calcBtn" class="btn primary">Calculate Damage</button>
+            </div>
+        </section>
+
+        <!-- Team Resources & Buffs -->
+        <section class="card">
+            <h2 class="calc-section-title">Team Resources &amp; Buffs</h2>
+            <p class="calc-hint">Shared Elation resources and buffs for the whole team. A character's buff only applies when that character is in the team.</p>
+
+            <div class="calc-subhead">Resources</div>
+            <div class="calc-grid">
+                <div class="calc-field">
+                    <label for="teamCertifiedBanger">Certified Banger Stacks <span class="calc-note">all characters</span></label>
+                    <input type="number" id="teamCertifiedBanger" value="20" min="0" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="teamAhaPunchline">Aha Instant Punchline</label>
+                    <input type="number" id="teamAhaPunchline" value="20" min="0" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="teamCurrentPunchline">Punchline Currently Owned <span class="calc-note">Sparxie buffs</span></label>
+                    <input type="number" id="teamCurrentPunchline" value="10" min="0" step="1">
+                </div>
+            </div>
+
+            <div class="calc-subhead">Team Buffs</div>
+            <div class="calc-toggles">
+                <label class="calc-toggle">
+                    <input type="checkbox" id="chkUltResPen" checked>
+                    <span>Yao Guang Ultimate active — all allies +20% All-Type RES PEN</span>
+                </label>
+                <label class="calc-toggle">
+                    <input type="checkbox" id="chkSkillVuln" checked>
+                    <span>Yao Guang Elation Skill active — enemy takes +16% DMG</span>
+                </label>
+                <label class="calc-toggle">
+                    <input type="checkbox" id="chkYgZone" checked>
+                    <span>Yao Guang Skill Zone active — teammates gain Elation equal to 20% of her Elation</span>
+                </label>
+                <label class="calc-toggle">
+                    <input type="checkbox" id="chkGreatBoon" checked>
+                    <span>Yao Guang Great Boon active — each ally attack triggers 20% Elation DMG</span>
+                </label>
+                <label class="calc-toggle">
+                    <input type="checkbox" id="chkSkillSp">
+                    <span>Attack consumes SP — +1 Great Boon trigger</span>
+                </label>
+                <label class="calc-toggle">
+                    <input type="checkbox" id="chkSparxieA6" checked>
+                    <span>Sparxie A6 active — all allies +8% CRIT DMG per Punchline owned (max +80%)</span>
+                </label>
+            </div>
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                The stack multiplier is 1 + 5 × stacks / (stacks + 240). Certified Banger applies to Elation DMG outside Aha Instant.
+                Punchline applies to Elation Skills during Aha Instant. Eidolon effects that change stats or multipliers are
+                applied automatically when the Eidolon value is set (for example: Yao Guang E1 DEF ignore, Sparxie E1/E4/E6,
+                Silver Wolf E1/E4/E6, Pearl E1/E2/E6).
+            </p>
+        </section>
+
+        <!-- Yao Guang Setup -->
+        <section id="ygConfigSection" class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                <h2 class="calc-section-title" style="margin-bottom: 0;">Yao Guang — Elation Setup</h2>
+                <button type="button" class="btn secondary load-char-stats" data-key="yaoguang" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+            </div>
+            <p class="calc-hint" id="ygStatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+
+            <div class="calc-subhead">Stats</div>
+            <div class="calc-grid">
+                <div class="calc-field">
+                    <label for="ygLevel">Level</label>
+                    <input type="number" id="ygLevel" value="80" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygEidolon">Eidolon</label>
+                    <select id="ygEidolon" class="calc-select">
+                        <option value="0" selected>E0</option>
+                        <option value="1">E1</option>
+                        <option value="2">E2</option>
+                        <option value="3">E3</option>
+                        <option value="4">E4</option>
+                        <option value="5">E5</option>
+                        <option value="6">E6</option>
+                    </select>
+                </div>
+                <div class="calc-field">
+                    <label for="ygSpd">SPD</label>
+                    <input type="number" id="ygSpd" value="120" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygCritRate">CRIT Rate (%)</label>
+                    <input type="number" id="ygCritRate" value="5" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygCritDmg">CRIT DMG (%) <span class="calc-note">+60% trace auto</span></label>
+                    <input type="number" id="ygCritDmg" value="50" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygAtk">ATK <span class="calc-note">for Basic ATK</span></label>
+                    <input type="number" id="ygAtk" value="465" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygBaseElation">Base Elation (%)</label>
+                    <input type="number" id="ygBaseElation" value="100" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygRelicElation">Relic Elation (%)</label>
+                    <input type="number" id="ygRelicElation" value="0" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygLcElation">Light Cone Elation (%)</label>
+                    <input type="number" id="ygLcElation" value="0" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygMerrymaking">Merrymaking (%)</label>
+                    <input type="number" id="ygMerrymaking" value="0" step="0.1">
+                </div>
+            </div>
+
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                Basic ATK: 90% ATK main target + 30% ATK to each adjacent target. Elation Skill: 50% AoE + 5 × 10% random hits
+                (Certified Banger). Ultimate: no damage — +20% All-Type RES PEN for 3 turns and Aha Instant with 20 Punchline
+                counted (40 at E1). E1 adds 20% DEF ignore for Elation DMG. E6 sets Merrymaking to 25%.
+            </p>
+        </section>
+
+        <!-- Silver Wolf LV.999 Setup -->
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                <h2 class="calc-section-title" style="margin-bottom: 0;">Silver Wolf LV.999 — Setup</h2>
+                <button type="button" class="btn secondary load-char-stats" data-key="silverwolf" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+            </div>
+            <p class="calc-hint" id="swStatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+
+            <div class="calc-grid">
+                <div class="calc-field">
+                    <label for="swLevel">Level</label>
+                    <input type="number" id="swLevel" value="80" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="swEidolon">Eidolon</label>
+                    <select id="swEidolon" class="calc-select">
+                        <option value="0" selected>E0</option>
+                        <option value="1">E1</option>
+                        <option value="2">E2</option>
+                        <option value="3">E3</option>
+                        <option value="4">E4</option>
+                        <option value="5">E5</option>
+                        <option value="6">E6</option>
+                    </select>
+                </div>
+                <div class="calc-field">
+                    <label for="swSpd">SPD</label>
+                    <input type="number" id="swSpd" value="110" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="swCritRate">CRIT Rate (%)</label>
+                    <input type="number" id="swCritRate" value="5" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="swCritDmg">CRIT DMG (%)</label>
+                    <input type="number" id="swCritDmg" value="50" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="swAtk">ATK</label>
+                    <input type="number" id="swAtk" value="388" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="swElation">Elation (%) <span class="calc-note">base + relics + LC</span></label>
+                    <input type="number" id="swElation" value="100" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="swMmr">Hidden MMR (0-300) <span class="calc-note">adds CRIT</span></label>
+                    <input type="number" id="swMmr" value="0" min="0" max="300" step="1">
+                </div>
+            </div>
+
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                Basic ATK: 100% ATK + 40% Elation DMG (Certified Banger). Skill: 160% ATK + 40% Elation DMG. Enhanced Basic
+                (Godmode): 240% bounce + 100% final hit as Elation DMG, plus 3 Top Loot Box hits (90% each). Elation Skill:
+                Honkai-DMG Demo 6 × 90% (Punchline; E4 counts Punchline ×5). Ultimate: no direct damage — enters Godmode
+                Player. SPD 160+ gives Elation via A2 (+50%, +2% per SPD, max +250%). Hidden MMR gives +0.40% CRIT Rate per
+                point, then +0.80% CRIT DMG per point after CRIT Rate reaches 100%. E1 adds +20% DMG taken; E6 adds +50%
+                Merrymaking on Enhanced Basic and 20% RES PEN.
+            </p>
+        </section>
+
+        <!-- Sparxie Setup -->
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                <h2 class="calc-section-title" style="margin-bottom: 0;">Sparxie — Setup</h2>
+                <button type="button" class="btn secondary load-char-stats" data-key="sparxie" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+            </div>
+            <p class="calc-hint" id="spStatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+
+            <div class="calc-grid">
+                <div class="calc-field">
+                    <label for="spLevel">Level</label>
+                    <input type="number" id="spLevel" value="80" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="spEidolon">Eidolon</label>
+                    <select id="spEidolon" class="calc-select">
+                        <option value="0" selected>E0</option>
+                        <option value="1">E1</option>
+                        <option value="2">E2</option>
+                        <option value="3">E3</option>
+                        <option value="4">E4</option>
+                        <option value="5">E5</option>
+                        <option value="6">E6</option>
+                    </select>
+                </div>
+                <div class="calc-field">
+                    <label for="spSpd">SPD</label>
+                    <input type="number" id="spSpd" value="107" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="spCritRate">CRIT Rate (%)</label>
+                    <input type="number" id="spCritRate" value="5" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="spCritDmg">CRIT DMG (%)</label>
+                    <input type="number" id="spCritDmg" value="50" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="spAtk">ATK</label>
+                    <input type="number" id="spAtk" value="640" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="spElation">Elation (%) <span class="calc-note">base + relics + LC</span></label>
+                    <input type="number" id="spElation" value="100" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="spEngagement">Engagement Farming (0-20) <span class="calc-note">for Enhanced Basic</span></label>
+                    <input type="number" id="spEngagement" value="0" min="0" max="20" step="1">
+                </div>
+            </div>
+
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                Basic ATK: 100% ATK. Enhanced Basic (after Skill): 100% ATK main + 50% adjacent, plus +20% / +10% per
+                Engagement Farming stack; Talent adds 40% main + 20% adjacent + 20% per stack Elation DMG (Certified Banger).
+                Elation Skill: 50% AoE + 20 × 25% (Punchline; E6 adds 1 extra 25% instance per Punchline, max 40). Ultimate:
+                ATK × (0.6 × Elation + 50%) plus 48% Elation DMG. A2 gives +5% Elation per 100 ATK over 2000 (max +80%).
+                A6 gives all allies +8% CRIT DMG per Punchline owned (max +80%). E1 gives allies RES PEN; E2 CRIT DMG; E4
+                +36% Elation; E6 +20% RES PEN.
+            </p>
+        </section>
+
+        <!-- Pearl Setup -->
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                <h2 class="calc-section-title" style="margin-bottom: 0;">Pearl — Setup</h2>
+                <button type="button" class="btn secondary load-char-stats" data-key="pearl" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+            </div>
+            <p class="calc-hint" id="peStatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+
+            <div class="calc-grid">
+                <div class="calc-field">
+                    <label for="peLevel">Level</label>
+                    <input type="number" id="peLevel" value="80" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="peEidolon">Eidolon</label>
+                    <select id="peEidolon" class="calc-select">
+                        <option value="0" selected>E0</option>
+                        <option value="1">E1</option>
+                        <option value="2">E2</option>
+                        <option value="3">E3</option>
+                        <option value="4">E4</option>
+                        <option value="5">E5</option>
+                        <option value="6">E6</option>
+                    </select>
+                </div>
+                <div class="calc-field">
+                    <label for="peSpd">SPD</label>
+                    <input type="number" id="peSpd" value="99" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="peCritRate">CRIT Rate (%)</label>
+                    <input type="number" id="peCritRate" value="5" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="peCritDmg">CRIT DMG (%)</label>
+                    <input type="number" id="peCritDmg" value="50" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="peDef">DEF <span class="calc-note">all Pearl damage scales with DEF</span></label>
+                    <input type="number" id="peDef" value="728" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="peElation">Elation (%) <span class="calc-note">base + relics + LC</span></label>
+                    <input type="number" id="peElation" value="100" step="0.1">
+                </div>
+            </div>
+
+            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
+                All Pearl damage scales with DEF. Basic ATK: 90% DEF. Enhanced Basic (Deep Learning): 100% DEF AoE + 15%
+                Ice Elation DMG (16.25% with E3), requires Ultimate or Technique. Elation Skill and Ultimate deal no direct
+                damage: Elation Skill grants allies an extra 40% Elation DMG hit with 4+ Elation characters (80% at E4);
+                Ultimate applies Deep Learning to the Aesthetic Archetype and adds a 60% Elation DMG rider based on the
+                Archetype's stats. A2 gives +32% Elation at 2400+ DEF, plus +3% per 100 DEF over 2400 (max +140%). E1 gives
+                all allies +10/20/60% Elation; E2 gives all allies +15% Merrymaking; E6 gives +20% RES PEN and adds 240%
+                Elation DMG to Pearl's Enhanced Basic (based on the Archetype's stats).
+            </p>
+        </section>
+
+        <!-- Enemy Target -->
+        <section class="card">
+            <h2 class="calc-section-title">Enemy Target</h2>
+            <p class="calc-hint">Base enemy stats for the DEF, vulnerability, RES PEN and DMG reduction zones.</p>
+            <div class="calc-grid">
+                <div class="calc-field">
+                    <label for="enemyLevel">Enemy Level</label>
+                    <input type="number" id="enemyLevel" value="80" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="enemyExtraDefIgnore">Extra DEF Ignore (%)</label>
+                    <input type="number" id="enemyExtraDefIgnore" value="0" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="enemyExtraVuln">Extra Vulnerability (%)</label>
+                    <input type="number" id="enemyExtraVuln" value="0" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="enemyExtraResPen">Extra RES PEN (%)</label>
+                    <input type="number" id="enemyExtraResPen" value="0" step="0.1">
+                </div>
+                <div class="calc-field">
+                    <label for="enemyDmgReduction">Enemy DMG Reduction (%)</label>
+                    <input type="number" id="enemyDmgReduction" value="0" step="0.1">
+                </div>
+            </div>
+            <p class="calc-hint" style="margin-top: 0.8rem; margin-bottom: 0;">
+                Vulnerability, RES PEN and DEF ignore are additive with team buffs (for example: 10% + 16% = 26% vulnerability).
+            </p>
+        </section>
+
+        <!-- Results -->
+        <section id="resultsSection" class="card hidden">
+            <h2 class="calc-section-title">Average Damage</h2>
+            <div id="resultsSummary" class="calc-summary"></div>
+            <div id="resultsGrid" class="results-grid"></div>
+        </section>
+    </div>
+
+    <script src="damage.js"></script>
+</body>
+
+</html>
