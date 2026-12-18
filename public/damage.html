@@ -35,7 +35,7 @@
         </section>
 
         <!-- Team Resources & Buffs -->
-        <section class="card">
+        <section id="teamResourcesSection" class="card hidden">
             <h2 class="calc-section-title">Team Resources &amp; Buffs</h2>
             <p class="calc-hint">Shared Elation resources and buffs for the whole team. A character's buff only applies when that character is in the team.</p>
 
@@ -49,38 +49,40 @@
                     <label for="teamAhaPunchline">Aha Instant Punchline</label>
                     <input type="number" id="teamAhaPunchline" value="20" min="0" step="1">
                 </div>
-                <div class="calc-field">
-                    <label for="teamCurrentPunchline">Punchline Currently Owned <span class="calc-note">Sparxie buffs</span></label>
-                    <input type="number" id="teamCurrentPunchline" value="10" min="0" step="1">
-                </div>
             </div>
 
-            <div class="calc-subhead">Team Buffs</div>
+            <div class="calc-subhead-row">
+                <div class="calc-subhead">Team Buffs</div>
+                <button type="button" id="teamBuffsSelectAll" class="calc-select-all">Select All</button>
+            </div>
             <div class="calc-toggles">
-                <label class="calc-toggle">
+                <label class="calc-toggle" data-buff-owner="yaoguang">
                     <input type="checkbox" id="chkUltResPen" checked>
                     <span>Yao Guang Ultimate active — all allies +20% All-Type RES PEN</span>
                 </label>
-                <label class="calc-toggle">
+                <label class="calc-toggle" data-buff-owner="yaoguang">
                     <input type="checkbox" id="chkSkillVuln" checked>
                     <span>Yao Guang Elation Skill active — enemy takes +16% DMG</span>
                 </label>
-                <label class="calc-toggle">
+                <label class="calc-toggle" data-buff-owner="yaoguang">
                     <input type="checkbox" id="chkYgZone" checked>
                     <span>Yao Guang Skill Zone active — teammates gain Elation equal to 20% of her Elation</span>
                 </label>
-                <label class="calc-toggle">
+                <label class="calc-toggle" data-buff-owner="yaoguang">
                     <input type="checkbox" id="chkGreatBoon" checked>
                     <span>Yao Guang Great Boon active — each ally attack triggers 20% Elation DMG</span>
                 </label>
-                <label class="calc-toggle">
+                <label class="calc-toggle" data-buff-owner="yaoguang">
                     <input type="checkbox" id="chkSkillSp">
                     <span>Attack consumes SP — +1 Great Boon trigger</span>
                 </label>
-                <label class="calc-toggle">
+                <label class="calc-toggle" data-buff-owner="sparxie">
                     <input type="checkbox" id="chkSparxieA6" checked>
                     <span>Sparxie A6 active — all allies +8% CRIT DMG per Punchline owned (max +80%)</span>
                 </label>
+                <p class="calc-hint hidden" id="teamBuffsEmpty" style="margin: 0.6rem 0 0 0;">
+                    No selected character has a team buff yet. Pick Yao Guang or Sparxie to see their buffs.
+                </p>
             </div>
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
                 The stack multiplier is 1 + 5 × stacks / (stacks + 240). Certified Banger applies to Elation DMG outside Aha Instant.
@@ -91,7 +93,7 @@
         </section>
 
         <!-- Yao Guang Setup -->
-        <section id="ygConfigSection" class="card">
+        <section id="ygConfigSection" class="card hidden char-setup-card" data-setup-key="yaoguang">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
                 <h2 class="calc-section-title" style="margin-bottom: 0;">Yao Guang — Elation Setup</h2>
                 <button type="button" class="btn secondary load-char-stats" data-key="yaoguang" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
@@ -150,6 +152,8 @@
                 </div>
             </div>
 
+            <div class="char-lc-section" data-key="yaoguang"></div>
+
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
                 Basic ATK: 90% ATK main target + 30% ATK to each adjacent target. Elation Skill: 50% AoE + 5 × 10% random hits
                 (Certified Banger). Ultimate: no damage — +20% All-Type RES PEN for 3 turns and Aha Instant with 20 Punchline
@@ -158,7 +162,7 @@
         </section>
 
         <!-- Silver Wolf LV.999 Setup -->
-        <section class="card">
+        <section id="swConfigSection" class="card hidden char-setup-card" data-setup-key="silverwolf">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
                 <h2 class="calc-section-title" style="margin-bottom: 0;">Silver Wolf LV.999 — Setup</h2>
                 <button type="button" class="btn secondary load-char-stats" data-key="silverwolf" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
@@ -208,6 +212,8 @@
                 </div>
             </div>
 
+            <div class="char-lc-section" data-key="silverwolf"></div>
+
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
                 Basic ATK: 100% ATK + 40% Elation DMG (Certified Banger). Skill: 160% ATK + 40% Elation DMG. Enhanced Basic
                 (Godmode): 240% bounce + 100% final hit as Elation DMG, plus 3 Top Loot Box hits (90% each). Elation Skill:
@@ -219,7 +225,7 @@
         </section>
 
         <!-- Sparxie Setup -->
-        <section class="card">
+        <section id="spConfigSection" class="card hidden char-setup-card" data-setup-key="sparxie">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
                 <h2 class="calc-section-title" style="margin-bottom: 0;">Sparxie — Setup</h2>
                 <button type="button" class="btn secondary load-char-stats" data-key="sparxie" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
@@ -269,6 +275,8 @@
                 </div>
             </div>
 
+            <div class="char-lc-section" data-key="sparxie"></div>
+
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
                 Basic ATK: 100% ATK. Enhanced Basic (after Skill): 100% ATK main + 50% adjacent, plus +20% / +10% per
                 Engagement Farming stack; Talent adds 40% main + 20% adjacent + 20% per stack Elation DMG (Certified Banger).
@@ -280,7 +288,7 @@
         </section>
 
         <!-- Pearl Setup -->
-        <section class="card">
+        <section id="peConfigSection" class="card hidden char-setup-card" data-setup-key="pearl">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
                 <h2 class="calc-section-title" style="margin-bottom: 0;">Pearl — Setup</h2>
                 <button type="button" class="btn secondary load-char-stats" data-key="pearl" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
@@ -325,6 +333,8 @@
                     <input type="number" id="peElation" value="100" step="0.1">
                 </div>
             </div>
+
+            <div class="char-lc-section" data-key="pearl"></div>
 
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
                 All Pearl damage scales with DEF. Basic ATK: 90% DEF. Enhanced Basic (Deep Learning): 100% DEF AoE + 15%

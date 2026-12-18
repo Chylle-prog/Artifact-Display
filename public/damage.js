@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
             traceCritDmgAuto: YG_TRACE_CRIT_DMG,
             abilities: {
                 basic: { label: 'Basic ATK' },
-                skill: { label: 'Elation Skill' },
+                skill: { label: 'Elation Skill', elationSkill: true },
                 ult: { label: 'Ultimate (no damage)' }
             }
         },
@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 basic: { label: 'Basic ATK (One Punch!)' },
                 skill: { label: 'Skill (Trigger Happy)' },
                 enhancedBasic: { label: 'Enhanced Basic (Godmode)' },
-                elation: { label: 'Elation Skill (Honkai-DMG Demo)' },
+                elation: { label: 'Elation Skill (Honkai-DMG Demo)', elationSkill: true },
                 ult: { label: 'Ultimate (no damage)' }
             }
         },
@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
             abilities: {
                 basic: { label: 'Basic ATK' },
                 enhancedBasic: { label: 'Enhanced Basic (after Skill)' },
-                elation: { label: 'Elation Skill' },
+                elation: { label: 'Elation Skill', elationSkill: true },
                 ult: { label: 'Ultimate' }
             }
         },
@@ -68,11 +68,439 @@ document.addEventListener('DOMContentLoaded', () => {
             abilities: {
                 basic: { label: 'Basic ATK' },
                 enhancedBasic: { label: 'Enhanced Basic (Deep Learning)' },
-                elation: { label: 'Elation Skill (no damage)' },
+                elation: { label: 'Elation Skill (no damage)', elationSkill: true },
                 ult: { label: 'Ultimate (no damage)' }
             }
         }
     };
+
+    // ===== Light Cone database (Elation Path) =====
+    // Effect types:
+    //  - toggle: conditional buff; turn it on when its condition is met
+    //  - stacks: conditional buff scaled by a stack count
+    //  - auto: always active on the wearer (for example team-count scaling)
+    //  - elationSkillOnly: active only when the selected ability is an Elation Skill
+    // Unconditional stats are already in the roster total stats (or the Elation field) and are not added again.
+    // scope: self = wearer, team = all allies, main = Main Character, enemy = enemy debuff
+    const LC_STORAGE_KEY = 'hsr_damage_lc_v1';
+    const LIGHT_CONE_DEFS = {
+        elationBrimming: {
+            name: 'Elation Brimming With Blessings', rarity: 5,
+            uncond: [{ label: 'ATK', values: [20, 25, 30, 35, 40], unit: '%' }],
+            effects: [
+                { id: 'target', type: 'toggle', scope: 'main', stat: 'elation', label: 'Used Skill or Ultimate on the Main Character — target gains Elation +{v}% for 2 turns', values: [12, 15, 18, 21, 24] }
+            ],
+            notes: []
+        },
+        uponFirstEcho: {
+            name: 'Upon the First Echo of "Aha"', rarity: 5,
+            uncond: [{ label: 'Base SPD', values: [12, 14, 16, 18, 20], unit: '' }],
+            effects: [
+                { id: 'proc', type: 'toggle', scope: 'team', stat: 'defIgnore', label: 'Wearer used Skill on another ally — all allies ignore {v}% of enemy DEF for the rest of battle (does not stack)', values: [16, 18, 20, 22, 24] }
+            ],
+            notes: ['Also gives the wearer 10–18 Punchline once every other turn (not added to Elation).']
+        },
+        summerSurf: {
+            name: 'Summer Rides the Surf', rarity: 5,
+            uncond: [{ label: 'CRIT Rate', values: [18, 21, 24, 27, 30], unit: '%' }],
+            effects: [
+                { id: 'uptrend', type: 'toggle', scope: 'self', stat: 'elation', label: 'Uptrend active (used a different Elation Skill) — Elation +{v}%', values: [40, 55, 70, 85, 100] }
+            ],
+            notes: ['Elation Skill gives Updraft: SPD +24–40%. Recovers 1 Skill Point at wave start and every 3 Elation Skills. The SPD buff is not applied to SPD-based traces.']
+        },
+        untilFlowers: {
+            name: 'Until the Flowers Bloom Again', rarity: 5,
+            uncond: [{ label: 'CRIT DMG', values: [60, 75, 90, 105, 120], unit: '%' }],
+            effects: [
+                { id: 'vuln', type: 'toggle', scope: 'enemy', stat: 'vuln', label: 'Wearer used Elation Skill — all enemies take +{v}% DMG for 2 turns (does not stack)', values: [15, 18.75, 22.5, 26.25, 30] }
+            ],
+            notes: ['Energy Regeneration Rate +10–16% (not a damage stat here).']
+        },
+        cosmicCity: {
+            name: 'Welcome to the Cosmic City', rarity: 5,
+            uncond: [{ label: 'SPD', values: [18, 21, 24, 27, 30], unit: '%' }],
+            effects: [
+                { id: 'defIgn', type: 'auto', scope: 'self', stat: 'defIgnoreElation', label: 'Elation DMG from wearer ignores {v}% of enemy DEF', values: [20, 24, 28, 32, 36] }
+            ],
+            notes: ['Ultimate used on the wearer alone gives 20–40 Punchline (not added to Elation).']
+        },
+        colorsTomorrow: {
+            name: 'Colors for Tomorrow', rarity: 5,
+            uncond: [{ label: 'DEF', values: [48, 60, 72, 84, 96], unit: '%' }],
+            effects: [
+                { id: 'vuln', type: 'toggle', scope: 'enemy', stat: 'vuln', label: 'Wearer used Elation Skill on all allies — all enemies take +{v}% DMG for 3 turns', values: [22, 28, 33, 39, 44] }
+            ],
+            notes: ['Restores 10 Energy to the wearer and heals allies for 10–20% of the wearer\'s DEF.']
+        },
+        whenSee: {
+            name: 'When She Decided to See', rarity: 5,
+            uncond: [{ label: 'SPD', values: [18, 21, 24, 27, 30], unit: '%' }],
+            effects: [
+                { id: 'fortune', type: 'toggle', scope: 'team', stat: 'critRate', stat2: 'critDmg', label: 'Great Fortune active (entered battle or used Ultimate on an ally) — all allies CRIT Rate +{v}% and CRIT DMG +{v2}% for 3 turns', values: [10, 11, 12, 13, 14], values2: [30, 37.5, 45, 52.5, 60] }
+            ],
+            notes: ['Wearer Energy Regeneration Rate +12–20% while Great Fortune is active. Restores 15 Energy at wave start.']
+        },
+        dazzled: {
+            name: 'Dazzled by a Flowery World', rarity: 5,
+            uncond: [{ label: 'CRIT DMG', values: [48, 56, 64, 72, 80], unit: '%' }],
+            effects: [
+                { id: 'spStacks', type: 'stacks', max: 4, scope: 'self', stat: 'defIgnoreElation', label: 'Skill Points spent by wearer — Elation DMG ignores +{v}% enemy DEF per stack (max 4)', values: [5, 6, 7, 8, 9] },
+                { id: 'promo', type: 'toggle', scope: 'team', stat: 'elation', label: 'Stream Promo active (4+ Skill Points spent in one turn) — all allies Elation +{v}%', values: [20, 24, 28, 32, 36] }
+            ],
+            notes: ['Max Skill Points +1 per Elation character in the team (max +3).']
+        },
+        worldEnd: {
+            name: 'See You at the World\'s End!', rarity: 4,
+            uncond: [],
+            effects: [
+                { id: 'teamCount', type: 'teamCount', scope: 'self', stat: 'critDmg', label: 'CRIT DMG +{v}% for each Elation character in the team', values: [6, 7, 8, 9, 10] },
+                { id: 'aha', type: 'toggle', scope: 'self', stat: 'critDmg', label: 'Aeon ★ Aha is on the field — CRIT DMG +{v}%', values: [12, 14, 16, 18, 20] }
+            ],
+            notes: []
+        },
+        tomorrowTogether: {
+            name: 'Tomorrow, Together', rarity: 4,
+            uncond: [{ label: 'CRIT DMG', values: [12, 15, 18, 21, 24], unit: '%' }],
+            effects: [
+                { id: 'ult', type: 'toggle', scope: 'team', stat: 'elation', label: 'Wearer used Ultimate — all allies Elation +{v}% for 1 turn', values: [8, 9, 10, 11, 12] }
+            ],
+            notes: []
+        },
+        littleGetaway: {
+            name: 'A Little Getaway', rarity: 4,
+            uncond: [{ label: 'Elation', values: [20, 25, 30, 35, 40], unit: '%', stat: 'elation' }],
+            effects: [
+                { id: 'skillDef', type: 'elationSkillOnly', scope: 'self', stat: 'defIgnoreElation', label: 'During the wearer\'s Elation Skill — ignores {v}% of enemy DEF', values: [8, 10, 12, 14, 16] }
+            ],
+            notes: []
+        },
+        todaysLuck: {
+            name: 'Today\'s Good Luck', rarity: 4,
+            uncond: [{ label: 'CRIT Rate', values: [12, 14, 16, 18, 20], unit: '%' }],
+            effects: [
+                { id: 'stacks', type: 'stacks', max: 2, scope: 'self', stat: 'elation', label: 'Used Elation Skill — Elation +{v}% per stack (max 2)', values: [12, 14, 16, 18, 20] }
+            ],
+            notes: []
+        },
+        mushy: {
+            name: 'Mushy Shroomy\'s Adventures', rarity: 4,
+            uncond: [{ label: 'Elation', values: [12, 14, 16, 18, 20], unit: '%', stat: 'elation' }],
+            effects: [
+                { id: 'vuln', type: 'toggle', scope: 'enemy', stat: 'elationVuln', label: 'Wearer used Elation Skill — all enemies take +{v}% more Elation DMG for 2 turns', values: [6, 7, 8, 9, 10] }
+            ],
+            notes: []
+        },
+        lingeringTear: {
+            name: 'Lingering Tear', rarity: 3,
+            uncond: [],
+            effects: [
+                { id: 'punch', type: 'toggle', scope: 'self', stat: 'critDmg', label: 'Holding 10+ Punchline — CRIT DMG +{v}%', values: [20, 25, 30, 35, 40] }
+            ],
+            notes: []
+        },
+        sneering: {
+            name: 'Sneering', rarity: 3,
+            uncond: [],
+            effects: [
+                { id: 'aha', type: 'toggle', scope: 'self', stat: 'elation', label: 'During an Aha Instant — Elation +{v}%', values: [16, 20, 24, 28, 32] }
+            ],
+            notes: []
+        }
+    };
+
+    const LC_CUSTOM_FIELDS = [
+        { id: 'selfDmgBonus', label: 'Self DMG dealt (%)' },
+        { id: 'teamDmgBonus', label: 'All allies DMG dealt (%)' },
+        { id: 'mainDmgBonus', label: 'Main Character DMG dealt (%)' },
+        { id: 'selfElation', label: 'Self Elation (%)' },
+        { id: 'teamElation', label: 'All allies Elation (%)' },
+        { id: 'mainElation', label: 'Main Character Elation (%)' },
+        { id: 'selfCritRate', label: 'Self CRIT Rate (%)' },
+        { id: 'teamCritRate', label: 'All allies CRIT Rate (%)' },
+        { id: 'selfCritDmg', label: 'Self CRIT DMG (%)' },
+        { id: 'teamCritDmg', label: 'All allies CRIT DMG (%)' },
+        { id: 'selfDefIgnore', label: 'Self DEF ignore (%)' },
+        { id: 'enemyVuln', label: 'Enemy DMG taken (%)' },
+        { id: 'enemyElationVuln', label: 'Enemy Elation DMG taken (%)' }
+    ];
+
+    function loadLcStates() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(LC_STORAGE_KEY) || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (e) { return {}; }
+    }
+    function saveLcStates() {
+        try { localStorage.setItem(LC_STORAGE_KEY, JSON.stringify(lcStates)); } catch (e) { }
+    }
+    let lcStates = loadLcStates();
+
+    function lcRange(values) {
+        if (!Array.isArray(values) || values.length === 0) return '';
+        const first = values[0];
+        const last = values[values.length - 1];
+        return first === last ? fmtPct(first) : `${fmtPct(first)}–${fmtPct(last)}`;
+    }
+    function lcValueAt(eff, sup) {
+        return eff.values ? eff.values[clamp(sup, 1, 5) - 1] : 0;
+    }
+    function findLcDefByName(name) {
+        const norm = normalizeName(name);
+        if (!norm) return null;
+        for (const key of Object.keys(LIGHT_CONE_DEFS)) {
+            if (normalizeName(LIGHT_CONE_DEFS[key].name) === norm) return { key, def: LIGHT_CONE_DEFS[key] };
+        }
+        return null;
+    }
+    function getEquippedLcName(char) {
+        const equip = char && (char.equipment || char.equip || char.light_cone || char.light_cone_data);
+        if (!equip) return '';
+        if (typeof equip === 'string') return equip;
+        return equip.name || equip.title || '';
+    }
+    function getLcState(key) {
+        const char = findCharacterInRoster(key);
+        const equipName = getEquippedLcName(char);
+        let state = lcStates[key];
+        if (!state || typeof state !== 'object') {
+            const match = findLcDefByName(equipName);
+            state = { lc: match ? match.key : 'none', sup: 1, toggles: {}, stacks: {}, custom: {} };
+            lcStates[key] = state;
+        }
+        if (!state.toggles || typeof state.toggles !== 'object') state.toggles = {};
+        if (!state.stacks || typeof state.stacks !== 'object') state.stacks = {};
+        if (!state.custom || typeof state.custom !== 'object') state.custom = {};
+        state.sup = clamp(Number(state.sup) || 1, 1, 5);
+        if (!state.lc) state.lc = 'none';
+        return state;
+    }
+    function buildLcOptions(selected) {
+        let html = `<option value="none" ${selected === 'none' ? 'selected' : ''}>— None / not counted —</option>`;
+        [5, 4, 3].forEach(rarity => {
+            const keys = Object.keys(LIGHT_CONE_DEFS).filter(k => LIGHT_CONE_DEFS[k].rarity === rarity);
+            if (!keys.length) return;
+            html += `<optgroup label="${rarity}★ Elation Light Cones">` + keys.map(k =>
+                `<option value="${k}" ${selected === k ? 'selected' : ''}>${escapeHtml(LIGHT_CONE_DEFS[k].name)}</option>`
+            ).join('') + '</optgroup>';
+        });
+        html += `<option value="custom" ${selected === 'custom' ? 'selected' : ''}>Custom / other Light Cone (manual effects)</option>`;
+        return html;
+    }
+    function charUsesElationSkill(char) {
+        if (!char) return false;
+        const def = matchCharacterDef(char);
+        if (!def) return false;
+        const slot = team.find(s => s.rosterIdx >= 0 && roster[s.rosterIdx] === char);
+        if (!slot) return false;
+        const ab = def.abilities[slot.ability];
+        return !!(ab && ab.elationSkill);
+    }
+
+    function renderLcSection(key) {
+        const host = document.querySelector(`.char-lc-section[data-key="${key}"]`);
+        if (!host) return;
+        const state = getLcState(key);
+        const char = findCharacterInRoster(key);
+        const equipName = getEquippedLcName(char);
+        const lcDef = LIGHT_CONE_DEFS[state.lc] || null;
+        const sup = clamp(Number(state.sup) || 1, 1, 5);
+        const elationCount = team.filter(s => {
+            const c = s.rosterIdx >= 0 && roster[s.rosterIdx] ? roster[s.rosterIdx] : null;
+            return !!(c && matchCharacterDef(c));
+        }).length;
+
+        let html = `<div class="calc-subhead-row lc-head"><div class="calc-subhead">Light Cone — Conditional Effects</div></div>`;
+        html += `<p class="calc-hint">Unconditional stats (ATK, DEF, SPD, CRIT, Elation) are already in your stats or Elation field if you loaded them — they are not added again. Toggle the conditional effects that apply. Enemy debuffs affect the whole team. Single-target ally buffs go to the Main Character. Energy, Skill Points, SPD buffs and healing do not change damage here, so they are shown as notes.</p>`;
+        html += `<div class="calc-grid lc-grid">`;
+        html += `<div class="calc-field"><label for="lcSelect_${key}">Light Cone</label><select id="lcSelect_${key}" class="calc-select lc-select" data-key="${key}">${buildLcOptions(state.lc)}</select></div>`;
+        if (lcDef) {
+            html += `<div class="calc-field"><label for="lcSup_${key}">Superimposition</label><select id="lcSup_${key}" class="calc-select lc-sup" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${sup === n ? 'selected' : ''}>S${n}</option>`).join('')}</select></div>`;
+        }
+        html += `</div>`;
+        if (equipName) {
+            const match = findLcDefByName(equipName);
+            if (state.lc === 'none' && !match) {
+                html += `<p class="calc-hint lc-equip-note">Equipped in roster: ${escapeHtml(equipName)}. It is not an Elation Light Cone (or not in the list), so its passive is not active on this Path. Only its base stats apply.</p>`;
+            } else {
+                html += `<p class="calc-hint lc-equip-note">Equipped in roster: ${escapeHtml(equipName)}.</p>`;
+            }
+        }
+        if (lcDef) {
+            if (lcDef.uncond && lcDef.uncond.length) {
+                const list = lcDef.uncond.map(u => `${escapeHtml(u.label)} +${lcRange(u.values)}${u.unit || ''}`).join(', ');
+                const hasElation = lcDef.uncond.some(u => u.stat === 'elation');
+                const elationHint = hasElation
+                    ? (key === 'yaoguang' ? ' Enter its Elation in the Light Cone Elation field.' : ' Enter its Elation in the Elation field.')
+                    : '';
+                html += `<p class="calc-hint lc-uncond">Unconditional: ${list}. Base stats are already included if you loaded stats from the roster.${elationHint}</p>`;
+            }
+            if (lcDef.effects && lcDef.effects.length) {
+                html += `<div class="lc-effects">`;
+                lcDef.effects.forEach(eff => {
+                    const v = lcValueAt(eff, sup);
+                    const v2 = eff.values2 ? eff.values2[sup - 1] : 0;
+                    const label = eff.label.replace('{v}', fmtPct(v)).replace('{v2}', fmtPct(v2));
+                    if (eff.type === 'toggle') {
+                        const checked = !!(state.toggles && state.toggles[eff.id]);
+                        html += `<label class="calc-toggle lc-toggle"><input type="checkbox" class="lc-toggle-input" data-key="${key}" data-lc-toggle="${eff.id}" ${checked ? 'checked' : ''}><span>${escapeHtml(label)}</span></label>`;
+                    } else if (eff.type === 'stacks') {
+                        const n = clamp(parseInt(state.stacks && state.stacks[eff.id], 10) || 0, 0, eff.max || 1);
+                        html += `<div class="calc-field lc-stack-field"><label for="lcStack_${key}_${eff.id}">${escapeHtml(label)}</label><input type="number" id="lcStack_${key}_${eff.id}" class="lc-stack-input" data-key="${key}" data-lc-stack="${eff.id}" min="0" max="${eff.max || 1}" step="1" value="${n}"></div>`;
+                    } else if (eff.type === 'auto') {
+                        html += `<p class="calc-hint lc-auto">Automatic: ${escapeHtml(label)}</p>`;
+                    } else if (eff.type === 'elationSkillOnly') {
+                        html += `<p class="calc-hint lc-auto">Automatic when the selected ability is an Elation Skill${charUsesElationSkill(char) ? ' (active now)' : ''}: ${escapeHtml(label)}</p>`;
+                    } else if (eff.type === 'teamCount') {
+                        html += `<p class="calc-hint lc-auto">Automatic: ${escapeHtml(label)} = +${fmtPct(v * elationCount)}% (${elationCount} Elation characters in the team)</p>`;
+                    }
+                });
+                html += `</div>`;
+            }
+            if (lcDef.notes && lcDef.notes.length) {
+                lcDef.notes.forEach(n => { html += `<p class="calc-hint lc-note">Note: ${escapeHtml(n)}</p>`; });
+            }
+        } else if (state.lc === 'custom') {
+            html += `<p class="calc-hint">Enter the active conditional effects of any Light Cone. Base stats belong in the Stats fields above. Single-target buffs go to the Main Character.</p>`;
+            html += `<div class="calc-grid lc-custom-grid">` + LC_CUSTOM_FIELDS.map(f => {
+                const val = state.custom && state.custom[f.id] !== undefined ? state.custom[f.id] : 0;
+                return `<div class="calc-field"><label for="lcCustom_${key}_${f.id}">${escapeHtml(f.label)}</label><input type="number" id="lcCustom_${key}_${f.id}" class="lc-custom-input" data-key="${key}" data-lc-custom="${f.id}" min="0" step="0.1" value="${val}"></div>`;
+            }).join('') + `</div>`;
+        }
+        host.innerHTML = html;
+
+        const select = host.querySelector('.lc-select');
+        if (select) select.addEventListener('change', (e) => {
+            state.lc = e.currentTarget.value;
+            state.toggles = {};
+            state.stacks = {};
+            saveLcStates();
+            renderLcSection(key);
+            onConfigChange();
+        });
+        const supSelect = host.querySelector('.lc-sup');
+        if (supSelect) supSelect.addEventListener('change', (e) => {
+            state.sup = clamp(Number(e.currentTarget.value) || 1, 1, 5);
+            saveLcStates();
+            renderLcSection(key);
+            onConfigChange();
+        });
+        host.querySelectorAll('.lc-toggle-input').forEach(inp => {
+            inp.addEventListener('change', (e) => {
+                state.toggles[e.currentTarget.dataset.lcToggle] = e.currentTarget.checked;
+                saveLcStates();
+                onConfigChange();
+            });
+        });
+        host.querySelectorAll('.lc-stack-input').forEach(inp => {
+            const update = (e) => {
+                state.stacks[e.currentTarget.dataset.lcStack] = Math.max(0, Math.floor(parseFloat(e.currentTarget.value) || 0));
+                saveLcStates();
+                onConfigChange();
+            };
+            inp.addEventListener('input', update);
+            inp.addEventListener('change', update);
+        });
+        host.querySelectorAll('.lc-custom-input').forEach(inp => {
+            const update = (e) => {
+                state.custom[e.currentTarget.dataset.lcCustom] = parseFloat(e.currentTarget.value) || 0;
+                saveLcStates();
+                onConfigChange();
+            };
+            inp.addEventListener('input', update);
+            inp.addEventListener('change', update);
+        });
+    }
+    function renderAllLcSections() {
+        Object.keys(CHARACTER_DEFS).forEach(key => renderLcSection(key));
+    }
+
+    function buildLcContext(entries) {
+        const elationCount = entries.length;
+        const mainEntry = entries.find(e => e.isMain && e.def);
+        const mainKey = mainEntry ? mainEntry.def.key : null;
+        const ctx = {
+            perChar: {},
+            team: { elation: 0, critRate: 0, critDmg: 0, defIgnore: 0, dmgBonus: 0 },
+            main: { elation: 0, critRate: 0, critDmg: 0, defIgnoreElation: 0, dmgBonus: 0 },
+            enemy: { vuln: 0, elationVuln: 0 },
+            mainKey,
+            hasSingleTarget: false
+        };
+        const addStat = (per, scope, stat, val) => {
+            if (!val) return;
+            if (scope === 'self') {
+                if (stat === 'defIgnore') { per.defIgnoreElation += val; per.defIgnoreNormal += val; }
+                else if (per[stat] !== undefined) per[stat] += val;
+            } else if (scope === 'team') {
+                if (stat === 'defIgnore') ctx.team.defIgnore += val;
+                else if (ctx.team[stat] !== undefined) ctx.team[stat] += val;
+            } else if (scope === 'main') {
+                ctx.hasSingleTarget = true;
+                if (ctx.main[stat] !== undefined) ctx.main[stat] += val;
+            } else if (scope === 'enemy') {
+                if (ctx.enemy[stat] !== undefined) ctx.enemy[stat] += val;
+            }
+        };
+        entries.forEach(entry => {
+            const key = entry.def.key;
+            const state = lcStates[key] || {};
+            const per = { lcName: '', elation: 0, critRate: 0, critDmg: 0, defIgnoreElation: 0, defIgnoreNormal: 0, dmgBonus: 0, notes: [] };
+            ctx.perChar[key] = per;
+            if (state.lc === 'custom') {
+                per.lcName = 'Custom Light Cone';
+                const c = state.custom || {};
+                const num = (f) => Math.max(0, parseFloat(c[f]) || 0);
+                addStat(per, 'self', 'dmgBonus', num('selfDmgBonus'));
+                addStat(per, 'self', 'elation', num('selfElation'));
+                addStat(per, 'self', 'critRate', num('selfCritRate'));
+                addStat(per, 'self', 'critDmg', num('selfCritDmg'));
+                addStat(per, 'self', 'defIgnore', num('selfDefIgnore'));
+                addStat(per, 'team', 'dmgBonus', num('teamDmgBonus'));
+                addStat(per, 'team', 'elation', num('teamElation'));
+                addStat(per, 'team', 'critRate', num('teamCritRate'));
+                addStat(per, 'team', 'critDmg', num('teamCritDmg'));
+                addStat(per, 'main', 'dmgBonus', num('mainDmgBonus'));
+                addStat(per, 'main', 'elation', num('mainElation'));
+                addStat(per, 'enemy', 'vuln', num('enemyVuln'));
+                addStat(per, 'enemy', 'elationVuln', num('enemyElationVuln'));
+                per.notes.push('Custom Light Cone effects are applied.');
+                return;
+            }
+            const lcDef = LIGHT_CONE_DEFS[state.lc];
+            if (!lcDef) return;
+            per.lcName = lcDef.name;
+            const sup = clamp(Number(state.sup) || 1, 1, 5);
+            let conditionalApplied = false;
+            lcDef.effects.forEach(eff => {
+                let v = 0, v2 = 0;
+                if (eff.type === 'auto') {
+                    v = eff.values[sup - 1];
+                } else if (eff.type === 'elationSkillOnly') {
+                    const ab = entry.ability && entry.def.abilities[entry.ability];
+                    if (ab && ab.elationSkill) v = eff.values[sup - 1];
+                } else if (eff.type === 'teamCount') {
+                    v = eff.values[sup - 1] * elationCount;
+                } else if (eff.type === 'stacks') {
+                    const n = clamp(parseInt(state.stacks && state.stacks[eff.id], 10) || 0, 0, eff.max || 1);
+                    v = eff.values[sup - 1] * n;
+                } else if (eff.type === 'toggle') {
+                    if (state.toggles && state.toggles[eff.id]) {
+                        v = eff.values[sup - 1];
+                        if (eff.values2) v2 = eff.values2[sup - 1];
+                    }
+                }
+                if (!v && !v2) return;
+                if (eff.type === 'toggle' || eff.type === 'stacks') conditionalApplied = true;
+                addStat(per, eff.scope, eff.stat, v);
+                if (eff.stat2) addStat(per, eff.scope, eff.stat2, v2);
+            });
+            if (conditionalApplied) per.notes.push(`Light Cone ${lcDef.name}: conditional effects are included.`);
+            if (lcDef.notes && lcDef.notes.length) {
+                lcDef.notes.forEach(n => per.notes.push(`Light Cone ${lcDef.name}: ${n}`));
+            }
+        });
+        return ctx;
+    }
 
     const CHAR_PREFIX = { yaoguang: 'yg', silverwolf: 'sw', sparxie: 'sp', pearl: 'pe' };
     const CHAR_STAT_IDS = {
@@ -152,14 +580,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ===== Team state (saved in localStorage) =====
     function loadTeamState() {
-        const blank = () => Array.from({ length: 4 }, () => ({ rosterIdx: -1, ability: 'skill' }));
+        const punchlineOf = (s) => {
+            if (!s || s.currentPunchline === null || s.currentPunchline === undefined || s.currentPunchline === '') {
+                return DEFAULT_CURRENT_PUNCHLINE;
+            }
+            const n = Number(s.currentPunchline);
+            return Number.isFinite(n) ? Math.max(0, n) : DEFAULT_CURRENT_PUNCHLINE;
+        };
+        const blank = () => Array.from({ length: 4 }, (_, i) => ({ rosterIdx: -1, ability: 'skill', currentPunchline: DEFAULT_CURRENT_PUNCHLINE, main: i === 0 }));
         try {
             const saved = JSON.parse(localStorage.getItem('hsr_damage_team') || 'null');
             if (Array.isArray(saved) && saved.length === 4) {
-                return saved.map(s => ({
+                const loaded = saved.map(s => ({
                     rosterIdx: Number.isInteger(s && s.rosterIdx) ? s.rosterIdx : -1,
-                    ability: ['basic', 'skill', 'elation', 'enhancedBasic', 'ult'].includes(s && s.ability) ? s.ability : 'skill'
+                    ability: ['basic', 'skill', 'elation', 'enhancedBasic', 'ult'].includes(s && s.ability) ? s.ability : 'skill',
+                    currentPunchline: punchlineOf(s),
+                    main: !!(s && s.main)
                 }));
+                if (!loaded.some(s => s.main)) {
+                    const firstFilled = loaded.findIndex(s => s.rosterIdx >= 0);
+                    loaded[firstFilled >= 0 ? firstFilled : 0].main = true;
+                }
+                return loaded;
             }
         } catch (e) { }
         return blank();
@@ -455,6 +897,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const warningHtml = char && !def ? '<div class="slot-warn">Not yet in the system</div>' : '';
             const defaultAbility = def ? Object.keys(def.abilities)[0] : 'skill';
             const selectedAbility = (def && def.abilities[slot.ability]) ? slot.ability : defaultAbility;
+            const punchlineVal = Number.isFinite(Number(slot.currentPunchline)) ? slot.currentPunchline : DEFAULT_CURRENT_PUNCHLINE;
+            const extraHtml = def && def.key === 'sparxie'
+                ? `<div class="slot-extra">
+                    <label class="slot-extra-label" for="slotPunchline${i}">Punchline Currently Owned <span class="calc-note">Sparxie buffs</span></label>
+                    <input type="number" id="slotPunchline${i}" class="slot-punchline" data-slot="${i}" min="0" step="1" value="${punchlineVal}">
+                </div>`
+                : '';
             return `
                 <div class="team-slot" data-slot="${i}">
                     <div class="slot-label">Slot ${i + 1}</div>
@@ -467,9 +916,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     </select>
                     ${name ? `<div class="slot-name">${escapeHtml(name)}</div>` : ''}
                     ${warningHtml}
+                    ${extraHtml}
                     <select class="calc-select slot-ability-select" data-slot="${i}" ${char ? '' : 'disabled'}>
                         ${buildAbilityOptions(def, selectedAbility)}
                     </select>
+                    <button type="button" class="slot-main-btn${slot.main ? ' active' : ''}" data-slot="${i}" ${char ? '' : 'disabled'}>${slot.main ? '★ Main Character' : 'Set as Main Character'}</button>
                     <div class="slot-damage" id="slotDamage${i}"></div>
                 </div>
             `;
@@ -493,6 +944,69 @@ document.addEventListener('DOMContentLoaded', () => {
                 onConfigChange();
             });
         });
+
+        teamSlotsEl.querySelectorAll('.slot-main-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const i = Number(e.currentTarget.dataset.slot);
+                if (team[i].rosterIdx < 0) return;
+                team.forEach((s, idx) => { s.main = idx === i; });
+                saveTeamState();
+                renderTeamSlots();
+                onConfigChange();
+            });
+        });
+
+        teamSlotsEl.querySelectorAll('.slot-punchline').forEach(inp => {
+            const update = (e) => {
+                const i = Number(e.currentTarget.dataset.slot);
+                const n = parseFloat(e.currentTarget.value);
+                team[i].currentPunchline = Number.isFinite(n) ? Math.max(0, n) : DEFAULT_CURRENT_PUNCHLINE;
+                saveTeamState();
+                onConfigChange();
+            };
+            inp.addEventListener('input', update);
+            inp.addEventListener('change', update);
+        });
+
+        renderAllLcSections();
+        updateTeamBuffVisibility();
+    }
+
+    function getSparxiePunchline() {
+        const slot = team.find(s => {
+            const char = s.rosterIdx >= 0 && roster[s.rosterIdx] ? roster[s.rosterIdx] : null;
+            const def = char ? matchCharacterDef(char) : null;
+            return def && def.key === 'sparxie';
+        });
+        if (!slot) return DEFAULT_CURRENT_PUNCHLINE;
+        const n = parseFloat(slot.currentPunchline);
+        return Number.isFinite(n) ? Math.max(0, n) : DEFAULT_CURRENT_PUNCHLINE;
+    }
+
+    // Show Elation setup only for selected Elation characters, and a team buff only for its owner.
+    function updateTeamBuffVisibility() {
+        const selected = new Set();
+        team.forEach(slot => {
+            const char = slot.rosterIdx >= 0 && roster[slot.rosterIdx] ? roster[slot.rosterIdx] : null;
+            const def = char ? matchCharacterDef(char) : null;
+            if (def) selected.add(def.key);
+        });
+
+        document.querySelectorAll('.char-setup-card').forEach(section => {
+            section.classList.toggle('hidden', !selected.has(section.dataset.setupKey));
+        });
+        const resourcesSection = $('teamResourcesSection');
+        if (resourcesSection) resourcesSection.classList.toggle('hidden', selected.size === 0);
+
+        let visibleCount = 0;
+        document.querySelectorAll('.calc-toggle[data-buff-owner]').forEach(label => {
+            const show = selected.has(label.dataset.buffOwner);
+            label.classList.toggle('hidden', !show);
+            if (show) visibleCount++;
+        });
+        const empty = $('teamBuffsEmpty');
+        if (empty) empty.classList.toggle('hidden', visibleCount > 0);
+        if (typeof updateSelectAllLabel === 'function') updateSelectAllLabel();
     }
 
     // ===== Inputs =====
@@ -500,7 +1014,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return {
             bangerStacks: Math.max(0, readNum('teamCertifiedBanger', DEFAULT_BANGER_STACKS)),
             ahaPunchline: Math.max(0, readNum('teamAhaPunchline', DEFAULT_AHA_PUNCHLINE)),
-            currentPunchline: Math.max(0, readNum('teamCurrentPunchline', DEFAULT_CURRENT_PUNCHLINE)),
+            currentPunchline: getSparxiePunchline(),
             ygUltResPen: readChecked('chkUltResPen'),
             ygSkillVuln: readChecked('chkSkillVuln'),
             ygZone: readChecked('chkYgZone'),
@@ -570,7 +1084,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    function computeTeamContext(entries, cfgs, teamCfg, enemy) {
+    function computeTeamContext(entries, cfgs, teamCfg, enemy, lcCtx) {
         const has = (k) => entries.some(e => e.def.key === k);
         const eid = (k) => (has(k) ? cfgs[k].eidolon : 0);
         const elationCount = entries.length;
@@ -617,6 +1131,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
+        // Step 1b: own Light Cone conditional Elation buffs
+        Object.keys(charCtx).forEach(key => {
+            const lcPer = lcCtx && lcCtx.perChar ? lcCtx.perChar[key] : null;
+            if (lcPer && lcPer.elation) {
+                charCtx[key].elation += lcPer.elation;
+                charCtx[key].elationParts.push({ label: `Light Cone: ${lcPer.lcName}`, value: `+${fmtPct(lcPer.elation)}%` });
+            }
+        });
+
         // Step 2: Pearl E1 team Elation
         let pearlE1 = 0;
         if (has('pearl') && eid('pearl') >= 1) {
@@ -640,10 +1163,23 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        // Step 3b: Light Cone team and Main Character Elation buffs
+        Object.keys(charCtx).forEach(key => {
+            if (lcCtx.team.elation) {
+                charCtx[key].elation += lcCtx.team.elation;
+                charCtx[key].elationParts.push({ label: 'Light Cone team buff', value: `+${fmtPct(lcCtx.team.elation)}%` });
+            }
+            if (lcCtx.main.elation && key === lcCtx.mainKey) {
+                charCtx[key].elation += lcCtx.main.elation;
+                charCtx[key].elationParts.push({ label: 'Light Cone (Main Character)', value: `+${fmtPct(lcCtx.main.elation)}%` });
+            }
+        });
+
         // Step 4: team-wide damage buffs
         const vulnerability = enemy.extraVuln
             + (has('yaoguang') && teamCfg.ygSkillVuln ? ELATION_SKILL_VULN : 0)
-            + (has('silverwolf') && eid('silverwolf') >= 1 ? 20 : 0);
+            + (has('silverwolf') && eid('silverwolf') >= 1 ? 20 : 0)
+            + lcCtx.enemy.vuln;
         const sparxieE1 = (has('sparxie') && eid('sparxie') >= 1)
             ? Math.min(teamCfg.currentPunchline * 1.5, 15)
             : 0;
@@ -652,12 +1188,14 @@ document.addEventListener('DOMContentLoaded', () => {
             + (has('silverwolf') && eid('silverwolf') >= 6 ? 20 : 0)
             + (has('pearl') && eid('pearl') >= 6 ? 20 : 0)
             + sparxieE1;
-        const defIgnoreElation = enemy.extraDefIgnore + (has('yaoguang') && eid('yaoguang') >= 1 ? 20 : 0);
-        const defIgnoreNormal = enemy.extraDefIgnore;
+        const defIgnoreElation = enemy.extraDefIgnore + (has('yaoguang') && eid('yaoguang') >= 1 ? 20 : 0) + lcCtx.team.defIgnore;
+        const defIgnoreNormal = enemy.extraDefIgnore + lcCtx.team.defIgnore;
         const merrymakingTeam = (has('pearl') && eid('pearl') >= 2) ? 15 : 0;
-        const critDmgTeam = (has('sparxie') && teamCfg.sparxieA6)
+        const critDmgTeam = ((has('sparxie') && teamCfg.sparxieA6)
             ? Math.min(teamCfg.currentPunchline * 8, 80)
-            : 0;
+            : 0) + lcCtx.team.critDmg;
+        const critRateTeam = lcCtx.team.critRate;
+        const elationVulnerability = lcCtx.enemy.elationVuln;
 
         return {
             charCtx,
@@ -667,6 +1205,9 @@ document.addEventListener('DOMContentLoaded', () => {
             defIgnoreNormal,
             merrymakingTeam,
             critDmgTeam,
+            critRateTeam,
+            elationVulnerability,
+            lcCtx,
             ygZoneBuff,
             bangerStacks: teamCfg.bangerStacks,
             ahaPunchline: teamCfg.ahaPunchline,
@@ -691,11 +1232,19 @@ document.addEventListener('DOMContentLoaded', () => {
         let noDamage = false;
         let isAttack = true;
 
-        // CRIT stats: build stats + permanent traces + team buffs + Silver Wolf Hidden MMR
-        let critRateUsed = cfg.critRate;
+        // Light Cone conditional effects for this character and the Main Character
+        const lcPer = (ctx.lcCtx && ctx.lcCtx.perChar && ctx.lcCtx.perChar[key]) || {};
+        const lcMain = (ctx.lcCtx && ctx.lcCtx.mainKey === key) ? ctx.lcCtx.main : {};
+        const dmgBonus = (lcPer.dmgBonus || 0) + ((ctx.lcCtx && ctx.lcCtx.team.dmgBonus) || 0) + (lcMain.dmgBonus || 0);
+        const dmgBonusMult = 1 + dmgBonus / 100;
+
+        // CRIT stats: build stats + permanent traces + team buffs + Light Cone + Silver Wolf Hidden MMR
+        let critRateUsed = cfg.critRate + (lcPer.critRate || 0) + (ctx.critRateTeam || 0) + (lcMain.critRate || 0);
         let critDmgTotal = cfg.critDmg
             + (key === 'yaoguang' ? YG_TRACE_CRIT_DMG : 0)
             + ctx.critDmgTeam
+            + (lcPer.critDmg || 0)
+            + (lcMain.critDmg || 0)
             + (key === 'sparxie' && cfg.eidolon >= 2 ? 40 : 0);
         if (key === 'silverwolf') {
             const mmr = cfg.mmr || 0;
@@ -710,8 +1259,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const resPen = ctx.resPenBase + (key === 'sparxie' && cfg.eidolon >= 6 ? 20 : 0);
         let merrymaking = ctx.merrymakingTeam + (key === 'yaoguang' ? cfg.merrymaking : 0);
 
-        const elationZones = computeZones(critRateUsed, critDmgTotal, enemy, ctx.vulnerability, resPen, ctx.defIgnoreElation, level);
-        const normalZones = computeZones(critRateUsed, critDmgTotal, enemy, ctx.vulnerability, resPen, ctx.defIgnoreNormal, level);
+        const selfDefIgnoreElation = (lcPer.defIgnoreElation || 0) + (lcMain.defIgnoreElation || 0);
+        const selfDefIgnoreNormal = lcPer.defIgnoreNormal || 0;
+        const elationZones = computeZones(critRateUsed, critDmgTotal, enemy,
+            ctx.vulnerability + (ctx.elationVulnerability || 0), resPen,
+            ctx.defIgnoreElation + selfDefIgnoreElation, level);
+        const normalZones = computeZones(critRateUsed, critDmgTotal, enemy,
+            ctx.vulnerability, resPen, ctx.defIgnoreNormal + selfDefIgnoreNormal, level);
 
         const cbMult = computePunchlineZone(ctx.bangerStacks);
         let pocketLabel = 'Certified Banger';
@@ -723,20 +1277,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const zoneMult = opts.zoneMult !== undefined ? opts.zoneMult : pocketMult;
             const mm = opts.merrymaking !== undefined ? opts.merrymaking : merrymaking;
             const base = multiplier * ELATION_BASE * (1 + el / 100);
-            const dmg = base * (1 + mm / 100) * zoneMult
+            const dmg = base * (1 + mm / 100) * zoneMult * dmgBonusMult
                 * elationZones.vulnMult * elationZones.critMult * elationZones.defMult
                 * elationZones.resPenMult * elationZones.dmgRedMult;
             instances.push({ label, multiplier, type: 'elation', dmg, elationUsed: el });
         };
         const addAtk = (label, multiplier) => {
             const base = multiplier * cfg.atk;
-            const dmg = base * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
+            const dmg = base * dmgBonusMult * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
                 * normalZones.resPenMult * normalZones.dmgRedMult;
             instances.push({ label, multiplier, type: 'atk', dmg });
         };
         const addDef = (label, multiplier) => {
             const base = multiplier * cfg.def;
-            const dmg = base * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
+            const dmg = base * dmgBonusMult * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
                 * normalZones.resPenMult * normalZones.dmgRedMult;
             instances.push({ label, multiplier, type: 'def', dmg });
         };
@@ -875,6 +1429,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const hasDef = instances.some(i => i.type === 'def');
 
         return {
+            key,
             charName: entry.name,
             defName: def.displayName,
             ability,
@@ -902,10 +1457,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 resPenMult: elationZones.resPenMult,
                 dmgRedMult: elationZones.dmgRedMult,
                 merrymaking,
+                dmgBonus,
+                elationVulnerability: ctx.elationVulnerability || 0,
                 pocketLabel,
                 pocketStacks,
                 pocketMult,
-                notes
+                notes: notes.concat(lcPer.notes || [])
             }
         };
     }
@@ -934,7 +1491,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 char,
                 name: char ? getCharName(char) : '',
                 ability,
-                def
+                def,
+                isMain: !!(team[i] && team[i].main)
             };
         });
 
@@ -958,7 +1516,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const enemy = getEnemySettings();
         const cfgs = {};
         entries.forEach(e => { cfgs[e.def.key] = getCharSettings(e.def.key); });
-        const ctx = computeTeamContext(entries, cfgs, teamCfg, enemy);
+        const lcCtx = buildLcContext(entries);
+        const ctx = computeTeamContext(entries, cfgs, teamCfg, enemy, lcCtx);
 
         const results = [];
         entries.forEach(entry => {
@@ -989,6 +1548,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ctx.hasYg && ctx.ygZoneBuff > 0) {
             chips.push(`<div class="calc-chip"><span>Skill Zone Team Buff</span><strong>+${fmtPct(ctx.ygZoneBuff)}% Elation</strong></div>`);
         }
+        const mainRes = results.find(r => r.key === ctx.lcCtx.mainKey);
+        if (mainRes) {
+            chips.push(`<div class="calc-chip"><span>Main Character</span><strong>${escapeHtml(mainRes.charName)}</strong></div>`);
+        }
+        if (ctx.lcCtx.hasSingleTarget && !ctx.lcCtx.mainKey) {
+            chips.push(`<div class="calc-chip calc-chip-warn"><span>Single-target Light Cone buffs</span><strong>No Main Character set</strong></div>`);
+        }
         resultsSummary.innerHTML = chips.join('');
 
         resultsGrid.innerHTML = results.map(r => {
@@ -1009,6 +1575,8 @@ document.addEventListener('DOMContentLoaded', () => {
             zoneRows += row('CRIT DMG', `${fmtPct(b.critDmgTotal)}%`);
             zoneRows += row('CRIT Zone (avg.)', `×${b.critMult.toFixed(3)}`);
             zoneRows += row('Vulnerability', `+${fmtPct(b.vuln)}%`);
+            if (b.elationVulnerability) zoneRows += row('Elation DMG Vulnerability (Light Cone)', `+${fmtPct(b.elationVulnerability)}%`);
+            if (b.dmgBonus) zoneRows += row('DMG Bonus Zone (Light Cone)', `×${(1 + b.dmgBonus / 100).toFixed(3)} (+${fmtPct(b.dmgBonus)}%)`);
 
             const bothDef = b.hasElation && (b.hasAtk || b.hasDef) && Math.abs(b.defIgnoreElation - b.defIgnoreNormal) > 1e-9;
             if (bothDef) {
@@ -1088,8 +1656,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const TEAM_BUFF_IDS = ['chkUltResPen', 'chkSkillVuln', 'chkYgZone', 'chkGreatBoon', 'chkSkillSp', 'chkSparxieA6'];
+    const selectAllBtn = $('teamBuffsSelectAll');
+    function getVisibleTeamBuffNodes() {
+        return TEAM_BUFF_IDS
+            .map(id => $(id))
+            .filter(node => node && !node.closest('.calc-toggle').classList.contains('hidden'));
+    }
+    function updateSelectAllLabel() {
+        if (!selectAllBtn) return;
+        const nodes = getVisibleTeamBuffNodes();
+        selectAllBtn.classList.toggle('hidden', nodes.length === 0);
+        const allChecked = nodes.length > 0 && nodes.every(node => node.checked);
+        selectAllBtn.textContent = allChecked ? 'Clear All' : 'Select All';
+    }
+    if (selectAllBtn) {
+        selectAllBtn.addEventListener('click', () => {
+            const nodes = getVisibleTeamBuffNodes();
+            if (nodes.length === 0) return;
+            const allChecked = nodes.every(node => node.checked);
+            nodes.forEach(node => { node.checked = !allChecked; });
+            updateSelectAllLabel();
+            onConfigChange();
+        });
+    }
+    TEAM_BUFF_IDS.forEach(id => {
+        const node = $(id);
+        if (node) node.addEventListener('change', updateSelectAllLabel);
+    });
+    updateSelectAllLabel();
+
     const CONFIG_INPUT_IDS = [
-        'teamCertifiedBanger', 'teamAhaPunchline', 'teamCurrentPunchline',
+        'teamCertifiedBanger', 'teamAhaPunchline',
         'chkUltResPen', 'chkSkillVuln', 'chkYgZone', 'chkGreatBoon', 'chkSkillSp', 'chkSparxieA6',
         'ygLevel', 'ygEidolon', 'ygSpd', 'ygCritRate', 'ygCritDmg', 'ygAtk', 'ygBaseElation', 'ygRelicElation',
         'ygLcElation', 'ygMerrymaking',
