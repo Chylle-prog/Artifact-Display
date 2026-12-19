@@ -26,98 +26,12 @@
         <!-- Team Selection -->
         <section class="card">
             <h2 class="calc-section-title">Team — Pick 4 Characters</h2>
-            <p class="calc-hint">Pick 4 characters from your roster and choose which ability each one uses. Then press Calculate Damage.</p>
+            <p class="calc-hint">Pick 4 characters from your roster. Then press Calculate Damage to simulate Cycle 0 (150 Action Value from battle start) with turn order, Energy, Skill Points, Techniques, buffs, debuffs and Ultimates.</p>
             <div id="teamSlots" class="team-slots"></div>
             <div id="teamStatus" class="calc-status hidden"></div>
             <div class="calc-actions">
                 <button type="button" id="calcBtn" class="btn primary">Calculate Damage</button>
             </div>
-        </section>
-
-        <!-- Team Resources & Buffs -->
-        <section id="teamResourcesSection" class="card hidden">
-            <h2 class="calc-section-title">Team Resources &amp; Buffs</h2>
-            <p class="calc-hint">Shared Elation resources and buffs for the whole team. A character's buff only applies when that character is in the team.</p>
-
-            <div class="calc-subhead">Resources</div>
-            <div class="calc-grid">
-                <div class="calc-field">
-                    <label for="teamCertifiedBanger">Certified Banger Stacks <span class="calc-note">all characters</span></label>
-                    <input type="number" id="teamCertifiedBanger" value="20" min="0" step="1">
-                </div>
-                <div class="calc-field">
-                    <label for="teamAhaPunchline">Aha Instant Punchline</label>
-                    <input type="number" id="teamAhaPunchline" value="20" min="0" step="1">
-                </div>
-            </div>
-
-            <div class="calc-subhead-row">
-                <div class="calc-subhead">Team Buffs</div>
-                <button type="button" id="teamBuffsSelectAll" class="calc-select-all">Select All</button>
-            </div>
-            <div class="calc-toggles">
-                <label class="calc-toggle" data-buff-owner="yaoguang">
-                    <input type="checkbox" id="chkUltResPen" checked>
-                    <span>Yao Guang Ultimate active — all allies +20% All-Type RES PEN</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="yaoguang">
-                    <input type="checkbox" id="chkSkillVuln" checked>
-                    <span>Yao Guang Elation Skill active — enemy takes +16% DMG</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="yaoguang">
-                    <input type="checkbox" id="chkYgZone" checked>
-                    <span>Yao Guang Skill Zone active — teammates gain Elation equal to 20% of her Elation</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="yaoguang">
-                    <input type="checkbox" id="chkGreatBoon" checked>
-                    <span>Yao Guang Great Boon active — each ally attack triggers 20% Elation DMG</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="yaoguang">
-                    <input type="checkbox" id="chkSkillSp" checked>
-                    <span>Attack consumes SP — +1 Great Boon trigger</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="sparxie">
-                    <input type="checkbox" id="chkSparxieA6" checked>
-                    <span>Sparxie A6 active — all allies +8% CRIT DMG per Punchline owned (max +80%)</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="aventurine">
-                    <input type="checkbox" id="chkAvCritDmg" checked>
-                    <span>Aventurine • Waveflair A6 active — all allies (including Aventurine) +48% CRIT DMG (teammate attacked, 3 turns)</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="evanescia">
-                    <input type="checkbox" id="chkEvVuln" checked>
-                    <span>Evanescia A4 active — Master Fox attacked, enemy takes +12% DMG (3 turns)</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="elationmc">
-                    <input type="checkbox" id="chkMcUlt" checked>
-                    <span>Elation Trailblazer Ultimate active — Main Character +50% CRIT DMG (E2: +12% Elation). With Aeon ★ Aha Faces of Elation: +70% (+80% at Aha E2) CRIT DMG to all allies</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="elationmc" data-min-eidolon="4" data-eidolon-key="elationmc">
-                    <input type="checkbox" id="chkMcSkillVuln" checked>
-                    <span>Elation Trailblazer E4 active — used Elation Skill, enemy takes +10% DMG (2 turns)</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="aeonaha">
-                    <input type="checkbox" id="chkAhaEmanator" checked>
-                    <span>Aeon ★ Aha Skill active — Main Character (not Aha) is Emanator of Elation: +20% Elation</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="aeonaha">
-                    <input type="checkbox" id="chkAhaFaces" checked>
-                    <span>Aeon ★ Aha Faces of Elation active — Aha +12% CRIT Rate and ignores 30% DEF (E2: 20% / 60%)</span>
-                </label>
-                <label class="calc-toggle" data-buff-owner="aeonaha">
-                    <input type="checkbox" id="chkAhaCritDmg" checked>
-                    <span>Aeon ★ Aha Talent active — allies' Punchline reached 40, all allies +40% CRIT DMG (3 turns)</span>
-                </label>
-                <p class="calc-hint hidden" id="teamBuffsEmpty" style="margin: 0.6rem 0 0 0;">
-                    No selected character has a team buff yet. Pick an Elation character with a team buff to see it here.
-                </p>
-            </div>
-            <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
-                The stack multiplier is 1 + 5 × stacks / (stacks + 240). Certified Banger applies to Elation DMG outside Aha Instant.
-                Punchline applies to Elation Skills during Aha Instant. Eidolon effects that change stats or multipliers are
-                applied automatically when the Eidolon value is set (for example: Yao Guang E1 DEF ignore, Sparxie E1/E4/E6,
-                Silver Wolf E1/E4/E6, Pearl E1/E2/E6).
-            </p>
         </section>
 
         <!-- Yao Guang Setup -->
@@ -161,6 +75,10 @@
                 <div class="calc-field">
                     <label for="ygAtk">ATK <span class="calc-note">for Basic ATK</span></label>
                     <input type="number" id="ygAtk" value="465" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="ygEnergyRegen">Energy Regen Rate (%)</label>
+                    <input type="number" id="ygEnergyRegen" value="100" step="0.1">
                 </div>
                 <div class="calc-field">
                     <label for="ygBaseElation">Base Elation (%)</label>
@@ -235,6 +153,10 @@
                     <input type="number" id="swElation" value="100" step="0.1">
                 </div>
                 <div class="calc-field">
+                    <label for="swEnergyRegen">Energy Regen Rate (%)</label>
+                    <input type="number" id="swEnergyRegen" value="100" step="0.1">
+                </div>
+                <div class="calc-field">
                     <label for="swMmr">Hidden MMR (0-300) <span class="calc-note">adds CRIT</span></label>
                     <input type="number" id="swMmr" value="0" min="0" max="300" step="1">
                 </div>
@@ -301,6 +223,10 @@
                     <label for="spEngagement">Engagement Farming (0-20) <span class="calc-note">for Enhanced Basic</span></label>
                     <input type="number" id="spEngagement" value="0" min="0" max="20" step="1">
                 </div>
+                <div class="calc-field">
+                    <label for="spEnergyRegen">Energy Regen Rate (%)</label>
+                    <input type="number" id="spEnergyRegen" value="100" step="0.1">
+                </div>
             </div>
 
             <div class="char-lc-section" data-key="sparxie"></div>
@@ -360,6 +286,10 @@
                     <label for="peElation">Elation (%) <span class="calc-note">base + relics + LC</span></label>
                     <input type="number" id="peElation" value="100" step="0.1">
                 </div>
+                <div class="calc-field">
+                    <label for="peEnergyRegen">Energy Regen Rate (%)</label>
+                    <input type="number" id="peEnergyRegen" value="100" step="0.1">
+                </div>
             </div>
 
             <div class="char-lc-section" data-key="pearl"></div>
@@ -390,6 +320,7 @@
                 <div class="calc-field"><label for="avCritDmg">CRIT DMG (%) <span class="calc-note">+48% trace auto</span></label><input type="number" id="avCritDmg" value="50" step="0.1"></div>
                 <div class="calc-field"><label for="avAtk">ATK</label><input type="number" id="avAtk" value="485" step="1"></div>
                 <div class="calc-field"><label for="avElation">Elation (%) <span class="calc-note">base + relics + LC</span></label><input type="number" id="avElation" value="100" step="0.1"></div>
+                <div class="calc-field"><label for="avEnergyRegen">Energy Regen Rate (%)</label><input type="number" id="avEnergyRegen" value="100" step="0.1"></div>
             </div>
             <div class="char-lc-section" data-key="aventurine"></div>
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
@@ -412,6 +343,7 @@
                 <div class="calc-field"><label for="evCritDmg">CRIT DMG (%)</label><input type="number" id="evCritDmg" value="50" step="0.1"></div>
                 <div class="calc-field"><label for="evAtk">ATK</label><input type="number" id="evAtk" value="737" step="1"></div>
                 <div class="calc-field"><label for="evElation">Elation (%) <span class="calc-note">base + relics + LC</span></label><input type="number" id="evElation" value="100" step="0.1"></div>
+                <div class="calc-field"><label for="evEnergyRegen">Energy Regen Rate (%)</label><input type="number" id="evEnergyRegen" value="100" step="0.1"></div>
             </div>
             <div class="char-lc-section" data-key="evanescia"></div>
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
@@ -434,6 +366,7 @@
                 <div class="calc-field"><label for="mcCritDmg">CRIT DMG (%)</label><input type="number" id="mcCritDmg" value="50" step="0.1"></div>
                 <div class="calc-field"><label for="mcAtk">ATK</label><input type="number" id="mcAtk" value="465" step="1"></div>
                 <div class="calc-field"><label for="mcElation">Elation (%) <span class="calc-note">base + relics + LC</span></label><input type="number" id="mcElation" value="100" step="0.1"></div>
+                <div class="calc-field"><label for="mcEnergyRegen">Energy Regen Rate (%)</label><input type="number" id="mcEnergyRegen" value="100" step="0.1"></div>
             </div>
             <div class="char-lc-section" data-key="elationmc"></div>
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
@@ -456,6 +389,7 @@
                 <div class="calc-field"><label for="ahCritDmg">CRIT DMG (%)</label><input type="number" id="ahCritDmg" value="50" step="0.1"></div>
                 <div class="calc-field"><label for="ahAtk">ATK</label><input type="number" id="ahAtk" value="679" step="1"></div>
                 <div class="calc-field"><label for="ahElation">Elation (%) <span class="calc-note">base + relics + LC</span></label><input type="number" id="ahElation" value="100" step="0.1"></div>
+                <div class="calc-field"><label for="ahEnergyRegen">Energy Regen Rate (%)</label><input type="number" id="ahEnergyRegen" value="100" step="0.1"></div>
             </div>
             <div class="char-lc-section" data-key="aeonaha"></div>
             <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">
@@ -463,14 +397,21 @@
             </p>
         </section>
 
+        <!-- Non-Elation character setup cards (generated from CHARACTER_DEFS) -->
+        <div id="newCharSetupCards"></div>
+
         <!-- Enemy Target -->
         <section class="card">
             <h2 class="calc-section-title">Enemy Target</h2>
-            <p class="calc-hint">Base enemy stats for the DEF, vulnerability, RES PEN and DMG reduction zones.</p>
+            <p class="calc-hint">Set the enemy's base RES for this calculation (0% by default). One shared RES value is applied to every damage type; element-specific RES and weakness are not modeled.</p>
             <div class="calc-grid">
                 <div class="calc-field">
                     <label for="enemyLevel">Enemy Level</label>
                     <input type="number" id="enemyLevel" value="80" step="1">
+                </div>
+                <div class="calc-field">
+                    <label for="enemyBaseRes">Enemy Base RES (%)</label>
+                    <input type="number" id="enemyBaseRes" value="0" step="0.1">
                 </div>
                 <div class="calc-field">
                     <label for="enemyExtraDefIgnore">Extra DEF Ignore (%)</label>
@@ -496,7 +437,7 @@
 
         <!-- Results -->
         <section id="resultsSection" class="card hidden">
-            <h2 class="calc-section-title">Average Damage</h2>
+            <h2 class="calc-section-title">Damage per Cycle (Cycle 0 · 150 AV)</h2>
             <div id="resultsSummary" class="calc-summary"></div>
             <div id="resultsGrid" class="results-grid"></div>
         </section>

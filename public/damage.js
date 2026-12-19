@@ -14,10 +14,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const YG_TRACE_CRIT_DMG = 60;     // Yao Guang trace: +60% CRIT DMG (permanent, self)
     const PUNCHLINE_SLOPE = 5;        // Punchline / Certified Banger multiplier = 1 + (stacks × 5) / (stacks + 240)
     const PUNCHLINE_OFFSET = 240;
-    const DEFAULT_BANGER_STACKS = 20; // Default Certified Banger stacks for all Elation characters
-    const DEFAULT_AHA_PUNCHLINE = 20; // Default Punchline counted during an Aha Instant
-    const DEFAULT_CURRENT_PUNCHLINE = 10;
-    const DEFAULT_FERVOR = 30;        // Default Fervor for Aventurine All In!
+    const DEFAULT_BANGER_STACKS = 0;  // Battle start has no Certified Banger stacks (Techniques can grant some)
+    const DEFAULT_AHA_PUNCHLINE = 0;  // Battle start has no Punchline (Techniques can set a fixed amount)
+    const DEFAULT_CURRENT_PUNCHLINE = 0;
+    const DEFAULT_FERVOR = 0;         // Aventurine starts with 0 Fervor (Technique grants +2)
 
     // ===== Character registry (new characters go here) =====
     const CHARACTER_DEFS = {
@@ -128,6 +128,125 @@ document.addEventListener('DOMContentLoaded', () => {
                 ult: { label: 'Ultimate (Aha! Let There Be Laughter)' },
                 elation: { label: 'Elation Skill (Yes Aha At Full Moon)', elationSkill: true }
             }
+        },
+        himekonova: {
+            key: 'himekonova',
+            displayName: 'Himeko • Nova',
+            aliases: ['Himeko • Nova', 'Himeko Nova', 'Himeko•Nova', 'Himeko• Nova'],
+            nonElation: true,
+            path: 'Erudition',
+            maxEnergy: 150,
+            baseStats: { level: 80, spd: 98, critRate: 5, critDmg: 50, atk: 756, def: 485, hp: 1125 },
+            traceStats: { atkPct: 28 },
+            traceCritRateAuto: 12,
+            setupNotes: 'Basic ATK: 100% ATK (Lv6). Assist Skill (self): 200% ATK AoE + 4 × 32% random hits. Ultimate full sequence: 6 × 32% AoE + 3 × 20% AoE + 9 × 30% random + 3 × 80% Final Hit (up to 762% to one target, Lv10). Skill: no damage; all allies +20% DMG while Navigator\'s Semaphore is active. Talent: self +20% All-Type RES PEN and +80% CRIT DMG (applied automatically). Traces: +12% CRIT Rate (auto), A6 gives 3 Source Energy at Ultimate start and +30% random-hit DMG at 3+ Source Energy. E1 extra Assist Skill instance; E2 Ultimate/Assist DMG ×1.3 and 2 Assist Skill uses; E4 Talent RES PEN applies to all allies and self +10% more; E6 +20% Fire RES PEN and extra Source Energy effects. Companion Protocol: Verdict/Decimation effects are not counted (they need specific Trailblaze Companion allies).'
+        },
+        cyrene: {
+            key: 'cyrene',
+            displayName: 'Cyrene',
+            aliases: ['Cyrene'],
+            nonElation: true,
+            path: 'Remembrance',
+            usesHp: true,
+            maxEnergy: 0,
+            baseStats: { level: 80, spd: 101, critRate: 5, critDmg: 50, atk: 446, def: 582, hp: 1397 },
+            traceStats: { hpPct: 10, spd: 9 },
+            traceCritDmgAuto: 37.3,
+            setupNotes: 'Max HP scaling. Basic ATK: 50% Max HP (Lv6). Enhanced Basic: 30% main + 30% AoE. Skill: no damage; deploys a Zone that adds 24% True DMG to every ally damage instance. Memosprite Skill (Demiurge): Minuet deals 60% of Demiurge Max HP AoE + 1 bounce per different teammate (3 assumed; up to 6), plus Ode to Ego. Demiurge Max HP = 124% of Cyrene Max HP while on field. Talent: all allies +20% DMG while Cyrene is on field; A6 gives all allies another +20% DMG at SPD 180+ and gives Cyrene/Demiurge +2% Ice RES PEN per SPD over 180 (max 60 excess). Ultimate: no damage; summons Demiurge, gives Cyrene/Demiurge +50% CRIT Rate, activates all allies\' Ultimates. Ode to All Lives gives the Main Character (non-Chrysos Heir) +40% DMG for 2 turns (toggle). E2 raises Zone True DMG up to +24% more (included at max).'
+        },
+        danhengpt: {
+            key: 'danhengpt',
+            displayName: 'Dan Heng • Permansor Terrae',
+            aliases: ['Dan Heng • Permansor Terrae', 'Dan Heng Permansor Terrae', 'Dan Heng•Permansor Terrae', 'Permansor Terrae'],
+            nonElation: true,
+            path: 'Preservation',
+            maxEnergy: 135,
+            baseStats: { level: 80, spd: 97, critRate: 5, critDmg: 50, atk: 582, def: 776, hp: 1047 },
+            traceStats: { atkPct: 28, defPct: 22.5, spd: 5 },
+            setupNotes: 'Basic ATK: 100% ATK. Skill: no damage; shields all allies and designates one ally as Bondmate. Ultimate: 300% ATK AoE, shields all allies, and enhances Souldragon for 2 actions (follow-up 80% of DHPT ATK + 80% of Bondmate ATK; 4 actions and double Bondmate additional DMG at E2). Talent: Souldragon acts at 165 SPD, cleanses and shields. A2: Bondmate gains flat ATK equal to 15% of DHPT ATK (toggle). A4: 40% action advance at battle start. E1: Bondmate +18% All-Type RES PEN (applied automatically). E6: enemies take +20% DMG, Bondmate ignores 12% DEF, and Bondmate deals 330% ATK Additional DMG when DHPT uses Ultimate (additional DMG noted, not added).'
+        },
+        cerydra: {
+            key: 'cerydra',
+            displayName: 'Cerydra',
+            aliases: ['Cerydra'],
+            nonElation: true,
+            path: 'Harmony',
+            maxEnergy: 130,
+            baseStats: { level: 80, spd: 99, critRate: 5, critDmg: 50, atk: 620, def: 485, hp: 1358 },
+            traceStats: { atkPct: 18, hpPct: 10 },
+            setupNotes: 'Basic ATK: 100% ATK. Skill: no damage; grants Military Merit and Charge; at 6 Charge it becomes Peerage. Ultimate: 240% ATK AoE (E4 adds +240% multiplier) and gives 2 Charge. Talent: Military Merit holder gains flat ATK equal to 24% of Cerydra ATK, and after the holder attacks Cerydra deals 60% ATK Additional Wind DMG (up to 20 times; counted on this card). Peerage: holder gets +72% CRIT DMG for Skill DMG, +10% All-Type RES PEN, and Coup de Main (their Skill is copied and used again — the Main Character\'s Skill damage is doubled if Skill is used, per the toggle). Traces: A2 CRIT DMG from ATK over 2000 (+18% per 100, max +360%), A4 +100% CRIT Rate (both auto). E1: holder ignores 16% DEF (20% more on Peerage Skill), E2: holder +40% DMG and Cerydra +160% DMG, E6: holder and Cerydra +20% All-Type RES PEN. The Main Character receives these buffs when the Cerydra toggle is on.'
+        },
+        phainon: {
+            key: 'phainon',
+            displayName: 'Phainon',
+            aliases: ['Phainon'],
+            nonElation: true,
+            path: 'Destruction',
+            maxEnergy: 0,
+            baseStats: { level: 80, spd: 94, critRate: 5, critDmg: 50, atk: 582, def: 703, hp: 1436 },
+            traceStats: { spd: 5 },
+            traceCritRateAuto: 12,
+            traceCritDmgAuto: 37.3,
+            setupNotes: 'Basic ATK: 100% ATK (Lv6). Skill: 300% main + 120% adjacent (Lv10), gains 2 Coreflame. Enhanced Basic (Khaslana): 250% main + 75% adjacent (Lv6) and +2 Scourge. Enhanced Skill I: 40% AoE + 4 × 30% random hits, multiplied by (1 + 20% per Soulscorch stack); 5 stacks assumed at E4, 1 stack otherwise. Enhanced Skill II: with 4 Scourge, 16 × 45% random + 450% distributed = 1170% total (Lv10); E6 adds True DMG equal to 36% of that attack. Ultimate: no transformation damage; final hit deals 960% ATK divided among enemies (Lv10). Buffs treated as active: A6 +100% ATK (2 stacks), A4 +45% DMG, Talent +30% CRIT DMG (targeted by teammate). During Khaslana (enhanced abilities and Ultimate): Talent gives +80% ATK. E1 adds +50% CRIT DMG; E2 adds +20% Physical RES PEN during Khaslana. Traces: +12% CRIT Rate and +37.3% CRIT DMG (auto).'
+        },
+        anaxa: {
+            key: 'anaxa',
+            displayName: 'Anaxa',
+            aliases: ['Anaxa'],
+            nonElation: true,
+            path: 'Erudition',
+            maxEnergy: 140,
+            baseStats: { level: 80, spd: 97, critRate: 5, critDmg: 50, atk: 756, def: 557, hp: 970 },
+            traceStats: {},
+            traceCritRateAuto: 12,
+            setupNotes: 'Basic ATK: 100% ATK. Skill: 5 × 70% = 350% ATK (Lv10), doubled to 700% because the Talent is always considered active (Qualitative Disclosure: target has 5+ Weakness types, so one extra Skill instance is auto-cast). Also +20% DMG per attackable enemy on field (5 enemies = +100% assumed). Ultimate: 160% ATK AoE. Talent: +30% DMG against Qualitative Disclosure targets and extra Skill after Basic/Skill (always active). Traces: A2 +10 Energy on Basic; A4: with 1 Erudition, Anaxa +140% CRIT DMG; with 2+ Erudition, all allies +50% DMG (applied automatically by team Erudition count; E6 enables both); A6: 4% DEF ignore per distinct Weakness type (7 types = 28% assumed, applied to Anaxa); minor +12% CRIT Rate (auto). E1: Skill hits reduce enemy DEF by 16% for 2 turns (applied to team as DEF ignore); E2: enemies get -20% All-Type RES (applied to team); E4: +60% ATK from 2 Skill-use stacks (applied); E6: Anaxa damage ×1.3 and both A4 effects apply.'
+        },
+        theherta: {
+            key: 'theherta',
+            displayName: 'The Herta',
+            aliases: ['The Herta', 'TheHerta'],
+            nonElation: true,
+            path: 'Erudition',
+            maxEnergy: 220,
+            baseStats: { level: 80, spd: 99, critRate: 5, critDmg: 50, atk: 679, def: 485, hp: 1164 },
+            traceStats: { atkPct: 18, spd: 5 },
+            setupNotes: 'Basic ATK: 100% ATK. Skill: 3 × 70% = 210% to main target and adjacent targets. Enhanced Skill (Hear Me Out): 3 × 80% = 240% to main/adjacent, then 40% AoE with Interpretation bonus added to the final AoE hit (assumes 42 stacks: 40% + 42 × 16% = 712% on main target, 40% + 42 × 8% = 376% on others with 2+ Erudition; uses 8%/4% with fewer). A2 gives +50% Ice DMG at 42 primary stacks (applied to Enhanced Skill). Ultimate: 200% ATK AoE + up to 99% from 99 Answer stacks (299% used); grants +80% ATK for 3 turns (applied automatically) and 1 Inspiration. Talent: Interpretation debuff, 8% primary / 4% others per stack (doubled with 2+ Erudition). Traces: A4 with 2+ Erudition gives all allies +80% CRIT DMG (toggle; needs 2+ Erudition in team); +18% ATK and +5 SPD. E1 counts adjacent stacks and resets to 15; E2 +1 Inspiration and 35% action advance; E4 Erudition allies +12% SPD; E6 +20% Ice RES PEN (auto) and Ultimate multiplier bonus (+140/250/400% at 3/2/1 enemies, noted not added).'
+        },
+        sparkle: {
+            key: 'sparkle',
+            displayName: 'Sparkle',
+            aliases: ['Sparkle'],
+            nonElation: true,
+            path: 'Harmony',
+            maxEnergy: 110,
+            baseStats: { level: 80, spd: 101, critRate: 5, critDmg: 50, atk: 523, def: 485, hp: 1397 },
+            traceStats: { hpPct: 28 },
+            traceCritDmgAuto: 24,
+            setupNotes: 'Basic ATK: 100% ATK. Skill: no damage; Main Character gains CRIT DMG +24% of Sparkle CRIT DMG + 45% for 2 turns (Lv10; E6 adds +30% of Sparkle CRIT DMG) and 50% action advance. Ultimate: no damage; recovers 6 SP and gives all allies Cipher for 3 turns (talent DMG taken bonus per stack increases by +6%). Talent: enemies take +4% DMG per stack, 3 stacks; with Cipher +6% more per stack → +30% total (toggle). Traces: A6 Nocturne gives all allies +45% ATK (auto) and the Skill-buff holder +10% All-Type RES PEN (applied). E1: Cipher allies +40% ATK (auto when Ultimate toggle is on); E2: each Talent stack reduces enemy DEF by 10% (30% at 3 stacks, auto when Ultimate toggle is on); E4 +1 SP recovery and +1 max SP. +24% CRIT DMG trace (auto).'
+        },
+        sunday: {
+            key: 'sunday',
+            displayName: 'Sunday',
+            aliases: ['Sunday'],
+            nonElation: true,
+            path: 'Harmony',
+            maxEnergy: 130,
+            baseStats: { level: 80, spd: 96, critRate: 5, critDmg: 50, atk: 640, def: 533, hp: 1241 },
+            traceStats: { defPct: 12.5 },
+            traceCritDmgAuto: 37.3,
+            setupNotes: 'Basic ATK: 100% ATK. Skill: no damage; Main Character gains +30% DMG for 2 turns (+50% more if the target has a summon → +80%, noted), immediate action, and Talent +20% CRIT Rate for 3 turns (E6: up to 3 stacks = +60% CRIT Rate and +1 turn, applied). Ultimate: no damage; Main Character becomes Beatified for 3 turns: CRIT DMG +30% of Sunday CRIT DMG + 12% (Lv10) and 20% Energy restore (at least 40). Traces: A2 min 40 Energy restore; A4 +25 Energy at battle start; A6 cleanses 1 debuff. E1: Skill target ignores 16% DEF for 2 turns (summon 40%, applied to Main Character). E2: Beatified deals +30% DMG (applied when Ultimate toggle is on). E6: CRIT Rate above 100% converts to CRIT DMG (not applied). +37.3% CRIT DMG trace (auto).'
+        },
+        huohuo: {
+            key: 'huohuo',
+            displayName: 'Huohuo',
+            aliases: ['Huohuo', 'HuoHuo', 'Huo Huo'],
+            nonElation: true,
+            path: 'Abundance',
+            usesHp: true,
+            maxEnergy: 140,
+            baseStats: { level: 80, spd: 98, critRate: 5, critDmg: 50, atk: 601, def: 509, hp: 1358 },
+            traceStats: { hpPct: 28, spd: 5 },
+            setupNotes: 'Basic ATK: 50% Max HP (Lv6; 55% at E5). Skill: no damage/heal only. Ultimate: no damage; all allies except Huohuo gain +40% ATK for 2 turns (Lv10) and restore 20% of their Max Energy; A4 adds +24% ATK for allies with 160+ Max Energy (total +64%, applied automatically). Talent: Divine Provision heals allies when their turn starts or they use Ultimate. Traces: A2 battle start 30 Energy and Divine Provision for 2 turns; A4 CC RES +35% and extra ATK buff; A6 +1 Energy when Talent heals. E1: all allies +12% SPD while Divine Provision is active (not damage); E6: healed allies deal +50% DMG for 2 turns (toggle, auto at E6).'
         }
     };
 
@@ -349,7 +468,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!def) return false;
         const slot = team.find(s => s.rosterIdx >= 0 && roster[s.rosterIdx] === char);
         if (!slot) return false;
-        const ab = def.abilities[slot.ability];
+        const ab = def.abilities && def.abilities[slot.ability];
         return !!(ab && ab.elationSkill);
     }
 
@@ -367,7 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }).length;
 
         let html = `<div class="calc-subhead-row lc-head"><div class="calc-subhead">Light Cone — Conditional Effects</div></div>`;
-        html += `<p class="calc-hint">Unconditional stats (ATK, DEF, SPD, CRIT, Elation) are already in your stats or Elation field if you loaded them — they are not added again. Toggle the conditional effects that apply. Enemy debuffs affect the whole team. Single-target ally buffs go to the Main Character. Energy, Skill Points, SPD buffs and healing do not change damage here, so they are shown as notes.</p>`;
+        html += `<p class="calc-hint">Unconditional stats (ATK, DEF, SPD, CRIT, Elation) are already in your stats or Elation field if you loaded them — they are not added again. Conditional effects are triggered automatically by the simulated actions. Enemy debuffs affect the whole team. Single-target ally buffs go to the Main Character.</p>`;
         html += `<div class="calc-grid lc-grid">`;
         html += `<div class="calc-field"><label for="lcSelect_${key}">Light Cone</label><select id="lcSelect_${key}" class="calc-select lc-select" data-key="${key}">${buildLcOptions(state.lc)}</select></div>`;
         if (lcDef) {
@@ -398,14 +517,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const v2 = eff.values2 ? eff.values2[sup - 1] : 0;
                     const label = eff.label.replace('{v}', fmtPct(v)).replace('{v2}', fmtPct(v2));
                     if (eff.type === 'toggle') {
-                        const checked = !(state.toggles && state.toggles[eff.id] === false);
-                        html += `<label class="calc-toggle lc-toggle"><input type="checkbox" class="lc-toggle-input" data-key="${key}" data-lc-toggle="${eff.id}" ${checked ? 'checked' : ''}><span>${escapeHtml(label)}</span></label>`;
+                        html += `<p class="calc-hint lc-auto">Automatic in cycle mode: ${escapeHtml(label)}</p>`;
                     } else if (eff.type === 'stacks') {
-                        const raw = state.stacks && state.stacks[eff.id];
-                        const n = (raw === undefined || raw === null || raw === '')
-                            ? (eff.max || 1)
-                            : clamp(parseInt(raw, 10) || 0, 0, eff.max || 1);
-                        html += `<div class="calc-field lc-stack-field"><label for="lcStack_${key}_${eff.id}">${escapeHtml(label)}</label><input type="number" id="lcStack_${key}_${eff.id}" class="lc-stack-input" data-key="${key}" data-lc-stack="${eff.id}" min="0" max="${eff.max || 1}" step="1" value="${n}"></div>`;
+                        html += `<p class="calc-hint lc-auto">Automatic in cycle mode: ${escapeHtml(label)}</p>`;
                     } else if (eff.type === 'auto') {
                         html += `<p class="calc-hint lc-auto">Automatic: ${escapeHtml(label)}</p>`;
                     } else if (eff.type === 'elationSkillOnly') {
@@ -444,22 +558,6 @@ document.addEventListener('DOMContentLoaded', () => {
             renderLcSection(key);
             onConfigChange();
         });
-        host.querySelectorAll('.lc-toggle-input').forEach(inp => {
-            inp.addEventListener('change', (e) => {
-                state.toggles[e.currentTarget.dataset.lcToggle] = e.currentTarget.checked;
-                saveLcStates();
-                onConfigChange();
-            });
-        });
-        host.querySelectorAll('.lc-stack-input').forEach(inp => {
-            const update = (e) => {
-                state.stacks[e.currentTarget.dataset.lcStack] = Math.max(0, Math.floor(parseFloat(e.currentTarget.value) || 0));
-                saveLcStates();
-                onConfigChange();
-            };
-            inp.addEventListener('input', update);
-            inp.addEventListener('change', update);
-        });
         host.querySelectorAll('.lc-custom-input').forEach(inp => {
             const update = (e) => {
                 state.custom[e.currentTarget.dataset.lcCustom] = parseFloat(e.currentTarget.value) || 0;
@@ -474,8 +572,9 @@ document.addEventListener('DOMContentLoaded', () => {
         Object.keys(CHARACTER_DEFS).forEach(key => renderLcSection(key));
     }
 
-    function buildLcContext(entries) {
-        const elationCount = entries.length;
+    function buildLcContext(entries, dynLc) {
+        const lcEntries = entries.filter(e => e.def && !e.def.nonElation);
+        const elationCount = lcEntries.length;
         const mainEntry = entries.find(e => e.isMain && e.def);
         const mainKey = mainEntry ? mainEntry.def.key : null;
         const ctx = {
@@ -501,7 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (ctx.enemy[stat] !== undefined) ctx.enemy[stat] += val;
             }
         };
-        entries.forEach(entry => {
+        lcEntries.forEach(entry => {
             const key = entry.def.key;
             const state = lcStates[key] || {};
             const per = { lcName: '', elation: 0, critRate: 0, critDmg: 0, defIgnoreElation: 0, defIgnoreNormal: 0, dmgBonus: 0, notes: [] };
@@ -537,16 +636,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     v = eff.values[sup - 1];
                 } else if (eff.type === 'elationSkillOnly') {
                     v = eff.values[sup - 1];
+                    if (dynLc && dynLc.isElationSkill === false) v = 0;
                 } else if (eff.type === 'teamCount') {
                     v = eff.values[sup - 1] * elationCount;
                 } else if (eff.type === 'stacks') {
-                    const raw = state.stacks && state.stacks[eff.id];
-                    const n = (raw === undefined || raw === null || raw === '')
-                        ? (eff.max || 1)
-                        : clamp(parseInt(raw, 10) || 0, 0, eff.max || 1);
+                    let n;
+                    if (dynLc && dynLc.stacks && dynLc.stacks[key] && dynLc.stacks[key][eff.id] !== undefined) {
+                        n = clamp(dynLc.stacks[key][eff.id], 0, eff.max || 1);
+                    } else {
+                        const raw = state.stacks && state.stacks[eff.id];
+                        n = (raw === undefined || raw === null || raw === '')
+                            ? (eff.max || 1)
+                            : clamp(parseInt(raw, 10) || 0, 0, eff.max || 1);
+                    }
                     v = eff.values[sup - 1] * n;
                 } else if (eff.type === 'toggle') {
-                    if (!(state.toggles && state.toggles[eff.id] === false)) {
+                    const isOn = dynLc && dynLc.activeSet
+                        ? dynLc.activeSet.has(`${key}:${eff.id}`)
+                        : !(state.toggles && state.toggles[eff.id] === false);
+                    if (isOn) {
                         v = eff.values[sup - 1];
                         if (eff.values2) v2 = eff.values2[sup - 1];
                     }
@@ -564,16 +672,26 @@ document.addEventListener('DOMContentLoaded', () => {
         return ctx;
     }
 
-    const CHAR_PREFIX = { yaoguang: 'yg', silverwolf: 'sw', sparxie: 'sp', pearl: 'pe', aventurine: 'av', evanescia: 'ev', elationmc: 'mc', aeonaha: 'ah' };
+    const CHAR_PREFIX = { yaoguang: 'yg', silverwolf: 'sw', sparxie: 'sp', pearl: 'pe', aventurine: 'av', evanescia: 'ev', elationmc: 'mc', aeonaha: 'ah', himekonova: 'hn', cyrene: 'cy', danhengpt: 'dh', cerydra: 'cd', phainon: 'ph', anaxa: 'an', theherta: 'th', sparkle: 'sk', sunday: 'su', huohuo: 'hu' };
     const CHAR_STAT_IDS = {
-        yaoguang: { level: 'ygLevel', eidolon: 'ygEidolon', spd: 'ygSpd', critRate: 'ygCritRate', critDmg: 'ygCritDmg', atk: 'ygAtk', source: 'ygStatSource' },
-        silverwolf: { level: 'swLevel', eidolon: 'swEidolon', spd: 'swSpd', critRate: 'swCritRate', critDmg: 'swCritDmg', atk: 'swAtk', source: 'swStatSource' },
-        sparxie: { level: 'spLevel', eidolon: 'spEidolon', spd: 'spSpd', critRate: 'spCritRate', critDmg: 'spCritDmg', atk: 'spAtk', source: 'spStatSource' },
-        pearl: { level: 'peLevel', eidolon: 'peEidolon', spd: 'peSpd', critRate: 'peCritRate', critDmg: 'peCritDmg', def: 'peDef', source: 'peStatSource' },
-        aventurine: { level: 'avLevel', eidolon: 'avEidolon', spd: 'avSpd', critRate: 'avCritRate', critDmg: 'avCritDmg', atk: 'avAtk', source: 'avStatSource' },
-        evanescia: { level: 'evLevel', eidolon: 'evEidolon', spd: 'evSpd', critRate: 'evCritRate', critDmg: 'evCritDmg', atk: 'evAtk', source: 'evStatSource' },
-        elationmc: { level: 'mcLevel', eidolon: 'mcEidolon', spd: 'mcSpd', critRate: 'mcCritRate', critDmg: 'mcCritDmg', atk: 'mcAtk', source: 'mcStatSource' },
-        aeonaha: { level: 'ahLevel', eidolon: 'ahEidolon', spd: 'ahSpd', critRate: 'ahCritRate', critDmg: 'ahCritDmg', atk: 'ahAtk', source: 'ahStatSource' }
+        yaoguang: { level: 'ygLevel', eidolon: 'ygEidolon', spd: 'ygSpd', critRate: 'ygCritRate', critDmg: 'ygCritDmg', atk: 'ygAtk', energyRegen: 'ygEnergyRegen', source: 'ygStatSource' },
+        silverwolf: { level: 'swLevel', eidolon: 'swEidolon', spd: 'swSpd', critRate: 'swCritRate', critDmg: 'swCritDmg', atk: 'swAtk', energyRegen: 'swEnergyRegen', source: 'swStatSource' },
+        sparxie: { level: 'spLevel', eidolon: 'spEidolon', spd: 'spSpd', critRate: 'spCritRate', critDmg: 'spCritDmg', atk: 'spAtk', energyRegen: 'spEnergyRegen', source: 'spStatSource' },
+        pearl: { level: 'peLevel', eidolon: 'peEidolon', spd: 'peSpd', critRate: 'peCritRate', critDmg: 'peCritDmg', def: 'peDef', energyRegen: 'peEnergyRegen', source: 'peStatSource' },
+        aventurine: { level: 'avLevel', eidolon: 'avEidolon', spd: 'avSpd', critRate: 'avCritRate', critDmg: 'avCritDmg', atk: 'avAtk', energyRegen: 'avEnergyRegen', source: 'avStatSource' },
+        evanescia: { level: 'evLevel', eidolon: 'evEidolon', spd: 'evSpd', critRate: 'evCritRate', critDmg: 'evCritDmg', atk: 'evAtk', energyRegen: 'evEnergyRegen', source: 'evStatSource' },
+        elationmc: { level: 'mcLevel', eidolon: 'mcEidolon', spd: 'mcSpd', critRate: 'mcCritRate', critDmg: 'mcCritDmg', atk: 'mcAtk', energyRegen: 'mcEnergyRegen', source: 'mcStatSource' },
+        aeonaha: { level: 'ahLevel', eidolon: 'ahEidolon', spd: 'ahSpd', critRate: 'ahCritRate', critDmg: 'ahCritDmg', atk: 'ahAtk', energyRegen: 'ahEnergyRegen', source: 'ahStatSource' },
+        himekonova: { level: 'hnLevel', eidolon: 'hnEidolon', spd: 'hnSpd', critRate: 'hnCritRate', critDmg: 'hnCritDmg', atk: 'hnAtk', energyRegen: 'hnEnergyRegen', source: 'hnStatSource' },
+        cyrene: { level: 'cyLevel', eidolon: 'cyEidolon', spd: 'cySpd', critRate: 'cyCritRate', critDmg: 'cyCritDmg', atk: 'cyAtk', hp: 'cyHp', energyRegen: 'cyEnergyRegen', source: 'cyStatSource' },
+        danhengpt: { level: 'dhLevel', eidolon: 'dhEidolon', spd: 'dhSpd', critRate: 'dhCritRate', critDmg: 'dhCritDmg', atk: 'dhAtk', energyRegen: 'dhEnergyRegen', source: 'dhStatSource' },
+        cerydra: { level: 'cdLevel', eidolon: 'cdEidolon', spd: 'cdSpd', critRate: 'cdCritRate', critDmg: 'cdCritDmg', atk: 'cdAtk', energyRegen: 'cdEnergyRegen', source: 'cdStatSource' },
+        phainon: { level: 'phLevel', eidolon: 'phEidolon', spd: 'phSpd', critRate: 'phCritRate', critDmg: 'phCritDmg', atk: 'phAtk', energyRegen: 'phEnergyRegen', source: 'phStatSource' },
+        anaxa: { level: 'anLevel', eidolon: 'anEidolon', spd: 'anSpd', critRate: 'anCritRate', critDmg: 'anCritDmg', atk: 'anAtk', energyRegen: 'anEnergyRegen', source: 'anStatSource' },
+        theherta: { level: 'thLevel', eidolon: 'thEidolon', spd: 'thSpd', critRate: 'thCritRate', critDmg: 'thCritDmg', atk: 'thAtk', energyRegen: 'thEnergyRegen', source: 'thStatSource' },
+        sparkle: { level: 'skLevel', eidolon: 'skEidolon', spd: 'skSpd', critRate: 'skCritRate', critDmg: 'skCritDmg', atk: 'skAtk', energyRegen: 'skEnergyRegen', source: 'skStatSource' },
+        sunday: { level: 'suLevel', eidolon: 'suEidolon', spd: 'suSpd', critRate: 'suCritRate', critDmg: 'suCritDmg', atk: 'suAtk', energyRegen: 'suEnergyRegen', source: 'suStatSource' },
+        huohuo: { level: 'huLevel', eidolon: 'huEidolon', spd: 'huSpd', critRate: 'huCritRate', critDmg: 'huCritDmg', atk: 'huAtk', hp: 'huHp', energyRegen: 'huEnergyRegen', source: 'huStatSource' }
     };
 
     const $ = (id) => document.getElementById(id);
@@ -812,22 +930,24 @@ document.addEventListener('DOMContentLoaded', () => {
     function readTotalStats(char) {
         const objSources = [char.attributes, char.stats].filter(o => o && typeof o === 'object' && !Array.isArray(o));
         for (const obj of objSources) {
-            let spd, critRate, critDmg, atk, def;
+            let spd, critRate, critDmg, atk, def, hp, energyRegen;
             for (const k of Object.keys(obj)) {
                 const rawKey = k.toLowerCase();
-                const key = rawKey.replace(/[\s_]/g, '');
+                const key = rawKey.replace(/[^a-z0-9]/g, '');
                 if (key === 'spd' || key === 'speed') spd = parseStatEntry(obj[k], false);
                 else if (key === 'critrate' || key === 'cr') critRate = parseStatEntry(obj[k], true);
                 else if (key === 'critdmg' || key === 'critdamage' || key === 'cd') critDmg = parseStatEntry(obj[k], true);
+                else if (key === 'energyregenerationrate' || key === 'energyregenrate' || key === 'err') energyRegen = parseStatEntry(obj[k], true);
                 else if ((key === 'atk' || key === 'attack') && !rawKey.includes('%')) atk = parseStatEntry(obj[k], false);
                 else if ((key === 'def' || key === 'defense') && !rawKey.includes('%')) def = parseStatEntry(obj[k], false);
+                else if ((key === 'hp' || key === 'maxhp' || key === 'health') && !rawKey.includes('%')) hp = parseStatEntry(obj[k], false);
             }
-            if ([spd, critRate, critDmg, atk, def].some(v => v !== undefined)) {
-                return { spd, critRate, critDmg, atk, def };
+            if ([spd, critRate, critDmg, atk, def, hp, energyRegen].some(v => v !== undefined)) {
+                return { spd, critRate, critDmg, atk, def, hp, energyRegen };
             }
         }
         if (Array.isArray(char.properties) && char.properties.length > 0) {
-            let spd, critRate, critDmg, atk, def;
+            let spd, critRate, critDmg, atk, def, hp, energyRegen;
             for (const p of char.properties) {
                 const rawName = p.name || p.property_name || (typeof p.property_type === 'string' ? p.property_type : '');
                 const key = normalizeName(rawName);
@@ -836,18 +956,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (key === 'spd' || key === 'speed') spd = parseStatEntry(val, false);
                 else if (key === 'critrate') critRate = parseStatEntry(val, true);
                 else if (key === 'critdmg' || key === 'critdamage') critDmg = parseStatEntry(val, true);
+                else if (key === 'energyregenerationrate' || key === 'energyregenrate' || key === 'err') energyRegen = parseStatEntry(val, true);
                 else if ((key === 'atk' || key === 'attack') && !String(rawName).includes('%')) atk = parseStatEntry(val, false);
                 else if ((key === 'def' || key === 'defense') && !String(rawName).includes('%')) def = parseStatEntry(val, false);
+                else if ((key === 'hp' || key === 'maxhp' || key === 'health') && !String(rawName).includes('%')) hp = parseStatEntry(val, false);
             }
-            if ([spd, critRate, critDmg, atk, def].some(v => v !== undefined)) {
-                return { spd, critRate, critDmg, atk, def };
+            if ([spd, critRate, critDmg, atk, def, hp, energyRegen].some(v => v !== undefined)) {
+                return { spd, critRate, critDmg, atk, def, hp, energyRegen };
             }
         }
         return null;
     }
 
     function sumRelicStats(char) {
-        const out = { spd: 0, critRate: 0, critDmg: 0, atkFlat: 0, atkPct: 0, defFlat: 0, defPct: 0 };
+        const out = { spd: 0, critRate: 0, critDmg: 0, atkFlat: 0, atkPct: 0, defFlat: 0, defPct: 0, hpFlat: 0, hpPct: 0, energyRegen: 0 };
         const allRelics = [...(char.relics || []), ...(char.ornaments || [])];
         const addProp = (name, val) => {
             const rawName = String(name || '');
@@ -857,12 +979,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (key === 'spd' || key === 'speed') out.spd += n;
             else if (key.includes('critrate')) out.critRate += n;
             else if (key.includes('critdmg') || key.includes('critdamage')) out.critDmg += n;
+            else if (key === 'energyregenerationrate' || key === 'energyregenrate') out.energyRegen += n;
             else if (key === 'atk' || key === 'attack') {
                 if (rawName.includes('%')) out.atkPct += n;
                 else out.atkFlat += n;
             } else if (key === 'def' || key === 'defense') {
                 if (rawName.includes('%')) out.defPct += n;
                 else out.defFlat += n;
+            } else if (key === 'hp' || key === 'maxhp' || key === 'health') {
+                if (rawName.includes('%')) out.hpPct += n;
+                else out.hpFlat += n;
             }
         };
         allRelics.forEach(r => {
@@ -886,7 +1012,9 @@ document.addEventListener('DOMContentLoaded', () => {
             critRate: base.critRate + (trace.critRate || 0) + relic.critRate,
             critDmg: base.critDmg + (trace.critDmg || 0) + relic.critDmg,
             atk: base.atk * (1 + ((trace.atkPct || 0) + relic.atkPct) / 100) + relic.atkFlat,
-            def: base.def * (1 + ((trace.defPct || 0) + relic.defPct) / 100) + relic.defFlat
+            def: base.def * (1 + ((trace.defPct || 0) + relic.defPct) / 100) + relic.defFlat,
+            hp: (base.hp || 0) * (1 + ((trace.hpPct || 0) + relic.hpPct) / 100) + relic.hpFlat,
+            energyRegen: 100 + relic.energyRegen
         };
         const traceAuto = def.traceCritDmgAuto || 0;
         const traceRateAuto = def.traceCritRateAuto || 0;
@@ -895,7 +1023,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (traceRateAuto) traceNote += ` The +${traceRateAuto}% CRIT Rate trace is added automatically in the formula.`;
 
         const total = readTotalStats(char);
-        const hasTotal = total && [total.spd, total.critRate, total.critDmg, total.atk, total.def].some(v => v !== undefined);
+        const hasTotal = total && [total.spd, total.critRate, total.critDmg, total.atk, total.def, total.hp, total.energyRegen].some(v => v !== undefined);
         if (hasTotal) {
             const totalCritDmg = total.critDmg !== undefined ? total.critDmg : fallback.critDmg;
             return {
@@ -906,11 +1034,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 critDmg: Math.max(0, totalCritDmg - traceAuto),
                 atk: total.atk !== undefined ? total.atk : fallback.atk,
                 def: total.def !== undefined ? total.def : fallback.def,
+                hp: total.hp !== undefined ? total.hp : fallback.hp,
+                energyRegen: total.energyRegen !== undefined ? total.energyRegen : fallback.energyRegen,
                 sourceNote: 'Pre-filled from your roster total stats.' + traceNote + ' You can edit every value.'
             };
         }
 
-        const hasRelic = relic.spd > 0 || relic.critRate > 0 || relic.critDmg > 0 || relic.atkFlat > 0 || relic.atkPct > 0 || relic.defFlat > 0 || relic.defPct > 0;
+        const hasRelic = relic.spd > 0 || relic.critRate > 0 || relic.critDmg > 0 || relic.atkFlat > 0 || relic.atkPct > 0 || relic.defFlat > 0 || relic.defPct > 0 || relic.hpFlat > 0 || relic.hpPct > 0 || relic.energyRegen > 0;
         return {
             level,
             eidolon,
@@ -919,6 +1049,8 @@ document.addEventListener('DOMContentLoaded', () => {
             critDmg: fallback.critDmg,
             atk: fallback.atk,
             def: fallback.def,
+            hp: fallback.hp,
+            energyRegen: fallback.energyRegen,
             sourceNote: (hasRelic
                 ? 'Pre-filled from base stats, traces and equipped relic stats. Light Cone stats are not included, so edit ATK or DEF if needed.'
                 : 'Pre-filled from base stats and traces only (no Light Cone or relics). Edit any value if needed.') + traceNote
@@ -943,6 +1075,8 @@ document.addEventListener('DOMContentLoaded', () => {
         setVal(ids.critDmg, fmtPct(extracted.critDmg));
         if (ids.atk) setVal(ids.atk, String(Math.round(extracted.atk)));
         if (ids.def) setVal(ids.def, String(Math.round(extracted.def)));
+        if (ids.hp) setVal(ids.hp, String(Math.round(extracted.hp)));
+        if (ids.energyRegen) setVal(ids.energyRegen, fmtPct(extracted.energyRegen));
         if (key === 'yaoguang') {
             const mm = $('ygMerrymaking');
             if (mm) mm.value = extracted.eidolon >= 6 ? '25' : '0';
@@ -952,7 +1086,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ===== Team slot UI =====
     function buildAbilityOptions(def, current) {
-        const abilities = def ? def.abilities : {
+        const abilities = (def && def.abilities) ? def.abilities : {
             basic: { label: 'Basic ATK' },
             skill: { label: 'Skill' },
             ult: { label: 'Ultimate' }
@@ -970,22 +1104,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const portrait = char ? getPortraitUrl(char) : '';
             const name = char ? getCharName(char) : '';
             const warningHtml = char && !def ? '<div class="slot-warn">Not yet in the system</div>' : '';
-            const defaultAbility = def ? Object.keys(def.abilities)[0] : 'skill';
-            const selectedAbility = (def && def.abilities[slot.ability]) ? slot.ability : defaultAbility;
-            const punchlineVal = Number.isFinite(Number(slot.currentPunchline)) ? slot.currentPunchline : DEFAULT_CURRENT_PUNCHLINE;
-            const fervorVal = Number.isFinite(Number(slot.fervor)) ? slot.fervor : DEFAULT_FERVOR;
-            let extraHtml = '';
-            if (def && def.key === 'sparxie') {
-                extraHtml = `<div class="slot-extra">
-                    <label class="slot-extra-label" for="slotPunchline${i}">Punchline Currently Owned <span class="calc-note">Sparxie buffs</span></label>
-                    <input type="number" id="slotPunchline${i}" class="slot-punchline" data-slot="${i}" min="0" step="1" value="${punchlineVal}">
-                </div>`;
-            } else if (def && def.key === 'aventurine') {
-                extraHtml = `<div class="slot-extra">
-                    <label class="slot-extra-label" for="slotFervor${i}">Fervor <span class="calc-note">for All In!</span></label>
-                    <input type="number" id="slotFervor${i}" class="slot-fervor" data-slot="${i}" min="0" max="50" step="1" value="${fervorVal}">
-                </div>`;
-            }
+            const slotAbilities = (def && def.abilities) ? def.abilities : { basic: {}, skill: {}, ult: {} };
+            const defaultAbility = Object.keys(slotAbilities)[0] || 'basic';
+            const selectedAbility = slotAbilities[slot.ability] ? slot.ability : defaultAbility;
             return `
                 <div class="team-slot" data-slot="${i}">
                     <div class="slot-label">Slot ${i + 1}</div>
@@ -998,10 +1119,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </select>
                     ${name ? `<div class="slot-name">${escapeHtml(name)}</div>` : ''}
                     ${warningHtml}
-                    ${extraHtml}
-                    <select class="calc-select slot-ability-select" data-slot="${i}" ${char ? '' : 'disabled'}>
-                        ${buildAbilityOptions(def, selectedAbility)}
-                    </select>
+                    <div class="slot-policy">Auto turns · 150 AV first cycle</div>
                     <button type="button" class="slot-main-btn${slot.main ? ' active' : ''}" data-slot="${i}" ${char ? '' : 'disabled'}>${slot.main ? '★ Main Character' : 'Set as Main Character'}</button>
                     <div class="slot-damage" id="slotDamage${i}"></div>
                 </div>
@@ -1018,15 +1136,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        teamSlotsEl.querySelectorAll('.slot-ability-select').forEach(sel => {
-            sel.addEventListener('change', (e) => {
-                const i = Number(e.currentTarget.dataset.slot);
-                team[i].ability = e.currentTarget.value;
-                saveTeamState();
-                onConfigChange();
-            });
-        });
-
         teamSlotsEl.querySelectorAll('.slot-main-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const i = Number(e.currentTarget.dataset.slot);
@@ -1038,57 +1147,11 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        teamSlotsEl.querySelectorAll('.slot-punchline').forEach(inp => {
-            const update = (e) => {
-                const i = Number(e.currentTarget.dataset.slot);
-                const n = parseFloat(e.currentTarget.value);
-                team[i].currentPunchline = Number.isFinite(n) ? Math.max(0, n) : DEFAULT_CURRENT_PUNCHLINE;
-                saveTeamState();
-                onConfigChange();
-            };
-            inp.addEventListener('input', update);
-            inp.addEventListener('change', update);
-        });
-
-        teamSlotsEl.querySelectorAll('.slot-fervor').forEach(inp => {
-            const update = (e) => {
-                const i = Number(e.currentTarget.dataset.slot);
-                const n = parseFloat(e.currentTarget.value);
-                team[i].fervor = Number.isFinite(n) ? Math.max(0, n) : DEFAULT_FERVOR;
-                saveTeamState();
-                onConfigChange();
-            };
-            inp.addEventListener('input', update);
-            inp.addEventListener('change', update);
-        });
-
         renderAllLcSections();
         updateTeamBuffVisibility();
     }
 
-    function getSparxiePunchline() {
-        const slot = team.find(s => {
-            const char = s.rosterIdx >= 0 && roster[s.rosterIdx] ? roster[s.rosterIdx] : null;
-            const def = char ? matchCharacterDef(char) : null;
-            return def && def.key === 'sparxie';
-        });
-        if (!slot) return DEFAULT_CURRENT_PUNCHLINE;
-        const n = parseFloat(slot.currentPunchline);
-        return Number.isFinite(n) ? Math.max(0, n) : DEFAULT_CURRENT_PUNCHLINE;
-    }
-
-    function getAventurineFervor() {
-        const slot = team.find(s => {
-            const char = s.rosterIdx >= 0 && roster[s.rosterIdx] ? roster[s.rosterIdx] : null;
-            const def = char ? matchCharacterDef(char) : null;
-            return def && def.key === 'aventurine';
-        });
-        if (!slot) return DEFAULT_FERVOR;
-        const n = parseFloat(slot.fervor);
-        return Number.isFinite(n) ? Math.max(0, n) : DEFAULT_FERVOR;
-    }
-
-    // Show Elation setup only for selected Elation characters, and a team buff only for its owner.
+    // Show Elation setup only for selected Elation characters.
     function updateTeamBuffVisibility() {
         const selected = new Set();
         team.forEach(slot => {
@@ -1096,57 +1159,51 @@ document.addEventListener('DOMContentLoaded', () => {
             const def = char ? matchCharacterDef(char) : null;
             if (def) selected.add(def.key);
         });
-
         document.querySelectorAll('.char-setup-card').forEach(section => {
             section.classList.toggle('hidden', !selected.has(section.dataset.setupKey));
         });
-        const resourcesSection = $('teamResourcesSection');
-        if (resourcesSection) resourcesSection.classList.toggle('hidden', selected.size === 0);
-
-        let visibleCount = 0;
-        document.querySelectorAll('.calc-toggle[data-buff-owner]').forEach(label => {
-            const show = selected.has(label.dataset.buffOwner);
-            label.classList.toggle('hidden', !show);
-            if (show) visibleCount++;
-        });
-        document.querySelectorAll('.calc-toggle[data-min-eidolon]').forEach(label => {
-            const key = label.dataset.eidolonKey;
-            const min = Number(label.dataset.minEidolon) || 0;
-            const ids = CHAR_STAT_IDS[key];
-            const eid = ids ? readNum(ids.eidolon, 0) : 0;
-            if (eid < min) label.classList.add('hidden');
-        });
-        const empty = $('teamBuffsEmpty');
-        if (empty) empty.classList.toggle('hidden', visibleCount > 0);
-        if (typeof updateSelectAllLabel === 'function') updateSelectAllLabel();
     }
 
     // ===== Inputs =====
+    // Battle start values follow the game: no manual buffs or stacks.
     function getTeamSettings() {
         return {
-            bangerStacks: Math.max(0, readNum('teamCertifiedBanger', DEFAULT_BANGER_STACKS)),
-            ahaPunchline: Math.max(0, readNum('teamAhaPunchline', DEFAULT_AHA_PUNCHLINE)),
-            currentPunchline: getSparxiePunchline(),
-            ygUltResPen: readChecked('chkUltResPen'),
-            ygSkillVuln: readChecked('chkSkillVuln'),
-            ygZone: readChecked('chkYgZone'),
-            greatBoon: readChecked('chkGreatBoon'),
-            skillSp: readChecked('chkSkillSp'),
-            sparxieA6: readChecked('chkSparxieA6'),
-            avFervor: getAventurineFervor(),
-            avCritDmg: readChecked('chkAvCritDmg'),
-            evVuln: readChecked('chkEvVuln'),
-            mcUlt: readChecked('chkMcUlt'),
-            mcSkillVuln: readChecked('chkMcSkillVuln'),
-            ahaFaces: readChecked('chkAhaFaces'),
-            ahaCritDmg: readChecked('chkAhaCritDmg'),
-            ahaEmanator: readChecked('chkAhaEmanator')
+            bangerStacks: 0,
+            ahaPunchline: 0,
+            currentPunchline: 0,
+            avFervor: 0,
+            ygUltResPen: false,
+            ygSkillVuln: false,
+            ygZone: false,
+            greatBoon: false,
+            skillSp: false,
+            sparxieA6: true,
+            avCritDmg: false,
+            evVuln: false,
+            mcUlt: false,
+            mcSkillVuln: false,
+            ahaFaces: false,
+            ahaCritDmg: false,
+            ahaEmanator: false,
+            hnSkill: false,
+            cyZone: false,
+            cyOde: false,
+            dhBond: false,
+            cdTalent: false,
+            hertaCritDmg: true,
+            sparkleSkill: false,
+            sparkleUlt: false,
+            sundaySkill: false,
+            sundayUlt: false,
+            huohuoUlt: false,
+            huohuoE6: false
         };
     }
 
     function getEnemySettings() {
         return {
             level: Math.max(1, readNum('enemyLevel', 80)),
+            baseRes: readNum('enemyBaseRes', 0),
             extraDefIgnore: readNum('enemyExtraDefIgnore', 0),
             extraVuln: readNum('enemyExtraVuln', 0),
             extraResPen: readNum('enemyExtraResPen', 0),
@@ -1166,6 +1223,8 @@ document.addEventListener('DOMContentLoaded', () => {
             critDmg: readNum(`${p}CritDmg`, 50),
             atk: readNum(`${p}Atk`, base.atk),
             def: readNum(`${p}Def`, base.def),
+            hp: readNum(`${p}Hp`, base.hp || 0),
+            energyRegen: Math.max(0, readNum(`${p}EnergyRegen`, 100)),
             elation: readNum(`${p}Elation`, 100),
             baseElation: readNum('ygBaseElation', 100),
             relicElation: readNum('ygRelicElation', 0),
@@ -1195,19 +1254,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const targetTerm = (200 + enemy.level * 10) * (1 - defIgn);
         const defMult = atkTerm / (atkTerm + targetTerm);
         // RES PEN zone and DMG reduction zone
-        const resPen = clamp(resPenPct / 100, 0, 1);
+        const resPen = Math.max(0, resPenPct);
+        const enemyRes = clamp(((Number(enemy.baseRes) || 0) - resPen) / 100, -1, 1);
+        const resMult = enemyRes >= 0 ? 1 - enemyRes : 1 - enemyRes * 0.5;
         const dmgRedMult = 1 - clamp(enemy.dmgReduction / 100, 0, 1);
         return {
             critRate: cr * 100, critDmgTotal, critMult, vulnMult,
-            defIgnore: defIgn * 100, defMult, resPen: resPen * 100,
-            resPenMult: 1 - resPen, dmgRedMult
+            defIgnore: defIgn * 100, defMult, enemyRes: enemyRes * 100, resPen,
+            resPenMult: resMult, dmgRedMult
         };
     }
 
-    function computeTeamContext(entries, cfgs, teamCfg, enemy, lcCtx) {
+    function computeTeamContext(entries, cfgs, teamCfg, enemy, lcCtx, dyn) {
+        dyn = dyn || {};
         const has = (k) => entries.some(e => e.def.key === k);
         const eid = (k) => (has(k) ? cfgs[k].eidolon : 0);
-        const elationCount = entries.length;
+        const elationCount = entries.filter(e => e.def && !e.def.nonElation).length;
+        const eruditionCount = entries.filter(e => e.def && e.def.path === 'Erudition').length;
+        const mainKey = lcCtx.mainKey;
         const charCtx = {};
         const ahaAscended = has('aeonaha') && teamCfg.ahaFaces;
         const mcUltActive = has('elationmc') && teamCfg.mcUlt;
@@ -1220,10 +1284,80 @@ document.addEventListener('DOMContentLoaded', () => {
             + lcCtx.team.critDmg
             + (has('aventurine') && teamCfg.avCritDmg ? 48 : 0)
             + (has('aeonaha') && teamCfg.ahaCritDmg ? 40 : 0)
+            + (has('theherta') && teamCfg.hertaCritDmg && eruditionCount >= 2 ? 80 : 0)
             + mcUltAllCritDmg;
         const critRateTeam = lcCtx.team.critRate;
         const merrymakingTeam = ((has('pearl') && eid('pearl') >= 2) ? 15 : 0)
             + ((has('aeonaha') && eid('aeonaha') >= 1) ? 15 : 0);
+
+        // New non-Elation support buffs
+        const hnSkillDmg = (has('himekonova') && teamCfg.hnSkill) ? 20 : 0;
+        const cyreneCfg = has('cyrene') ? cfgs.cyrene : null;
+        const cyTalentDmg = has('cyrene') ? (20 + (cyreneCfg.spd >= 180 ? 20 : 0)) : 0;
+        const cyZoneMult = (has('cyrene') && teamCfg.cyZone) ? (24 + (eid('cyrene') >= 2 ? 24 : 0)) : 0;
+        const odeTargets = Array.isArray(dyn.odeTargets) ? dyn.odeTargets : null;
+        const cyOdeDmg = (has('cyrene') && teamCfg.cyOde) ? 40 : 0;
+        const odeMain = odeTargets ? !!mainKey && odeTargets.includes(mainKey) : (!!mainKey && mainKey !== 'cyrene');
+        const odeOtherDmgBonus = (cyOdeDmg && odeTargets) ? cyOdeDmg : 0;
+        const dhBondActive = has('danhengpt') && teamCfg.dhBond;
+        const dhBondFlatAtk = (dhBondActive && mainKey && mainKey !== 'danhengpt') ? 0.15 * cfgs.danhengpt.atk : 0;
+        const dhE6 = dhBondActive && mainKey && mainKey !== 'danhengpt' && eid('danhengpt') >= 6;
+        const cdActive = has('cerydra') && teamCfg.cdTalent;
+        const cdMainActive = cdActive && mainKey && mainKey !== 'cerydra';
+        const cdFlatAtk = cdMainActive ? 0.24 * cfgs.cerydra.atk : 0;
+        const anaxaPresent = has('anaxa');
+        const anaxaA4Team = (anaxaPresent && (eruditionCount >= 2 || eid('anaxa') >= 6)) ? 50 : 0;
+        const anaxaA4SelfCrit = (anaxaPresent && (eruditionCount < 2 || eid('anaxa') >= 6)) ? 140 : 0;
+        const sparklePresent = has('sparkle');
+        const sparkleSkillActive = sparklePresent && teamCfg.sparkleSkill;
+        const sparkleUltActive = sparklePresent && teamCfg.sparkleUlt;
+        const sundayPresent = has('sunday');
+        const sundaySkillActive = sundayPresent && teamCfg.sundaySkill;
+        const sundayUltActive = sundayPresent && teamCfg.sundayUlt;
+        const sundayTechActive = sundayPresent && teamCfg.sundayTechDmg;
+        const huohuoPresent = has('huohuo');
+        const huohuoUltActive = huohuoPresent && teamCfg.huohuoUlt;
+        const huohuoE6Active = huohuoPresent && teamCfg.huohuoE6 && eid('huohuo') >= 6;
+
+        let teamDmgBonus = hnSkillDmg + cyTalentDmg + anaxaA4Team + (huohuoE6Active ? 50 : 0);
+        let mainDmgBonus = odeMain ? cyOdeDmg : 0;
+        let mainCritDmg = 0;
+        let mainCritRate = 0;
+        let mainResPen = 0;
+        let mainDefIgnore = 0;
+        let mainDefIgnoreSkill = 0;
+        let mainSkillCritDmg = 0;
+        let mainAtkFlat = dhBondFlatAtk + cdFlatAtk;
+        const teamAtkPct = (sparklePresent ? 45 : 0) + ((sparkleUltActive && sparklePresent && eid('sparkle') >= 1) ? 40 : 0);
+        if (cdMainActive) {
+            mainResPen += 10 + (eid('cerydra') >= 6 ? 20 : 0);
+            mainDefIgnore += eid('cerydra') >= 1 ? 16 : 0;
+            mainDefIgnoreSkill += eid('cerydra') >= 1 ? 20 : 0;
+            mainSkillCritDmg += 72;
+            if (eid('cerydra') >= 2) mainDmgBonus += 40;
+        }
+        if (dhBondActive && mainKey && mainKey !== 'danhengpt') {
+            if (eid('danhengpt') >= 1) mainResPen += 18;
+            if (dhE6) mainDefIgnore += 12;
+        }
+        if (sparkleSkillActive && mainKey) {
+            const sparkleCritBase = cfgs.sparkle.critDmg + 24 + critDmgTeam + ((lcCtx.perChar && lcCtx.perChar.sparkle && lcCtx.perChar.sparkle.critDmg) || 0);
+            mainCritDmg += 0.24 * sparkleCritBase + 45 + (eid('sparkle') >= 6 ? 0.30 * sparkleCritBase : 0);
+            mainResPen += 10;
+        }
+        if (sundayTechActive && mainKey) {
+            mainDmgBonus += 50;
+        }
+        if (sundaySkillActive && mainKey) {
+            mainDmgBonus += 30;
+            mainCritRate += eid('sunday') >= 6 ? 60 : 20;
+            if (eid('sunday') >= 1) mainDefIgnore += 16;
+        }
+        if (sundayUltActive && mainKey) {
+            const sundayCritBase = cfgs.sunday.critDmg + 37.3 + critDmgTeam + ((lcCtx.perChar && lcCtx.perChar.sunday && lcCtx.perChar.sunday.critDmg) || 0);
+            mainCritDmg += 0.30 * sundayCritBase + 12;
+            if (eid('sunday') >= 2) mainDmgBonus += 30;
+        }
 
         // Step 1: own Elation for each character (before team buffs)
         entries.forEach(e => {
@@ -1296,6 +1430,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 parts.push({ label: 'Elation (base + relics + LC)', value: `${fmtPct(cfg.elation)}%` });
                 parts.push({ label: `SPD trace A6 (SPD ${fmtPct(cfg.spd)})`, value: `+${fmtPct(spdTrace)}%` });
                 charCtx[key] = { def: e.def, cfg, elation: value, elationParts: parts };
+            } else {
+                charCtx[key] = { def: e.def, cfg, elation: 0, elationParts: [] };
             }
         });
 
@@ -1305,6 +1441,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 charCtx[key].elationParts.push({ label: 'Aventurine A4 (all allies)', value: '+20%' });
             });
         }
+
+        // Trailblazer Technique: We Are So Back! (+20% Elation to all allies, 3 turns each)
+        const techElationByKey = dyn.techElationByKey || {};
+        Object.keys(charCtx).forEach(key => {
+            const bonus = Number(techElationByKey[key]) || 0;
+            if (bonus) {
+                charCtx[key].elation += bonus;
+                charCtx[key].elationParts.push({ label: 'Elation Trailblazer Technique (We Are So Back!)', value: `+${fmtPct(bonus)}%` });
+            }
+        });
 
         // Step 1b: own Light Cone conditional Elation buffs
         Object.keys(charCtx).forEach(key => {
@@ -1366,6 +1512,8 @@ document.addEventListener('DOMContentLoaded', () => {
             + (has('silverwolf') && eid('silverwolf') >= 1 ? 20 : 0)
             + (has('evanescia') && teamCfg.evVuln ? 12 : 0)
             + (has('elationmc') && eid('elationmc') >= 4 && teamCfg.mcSkillVuln ? 10 : 0)
+            + (sparkleUltActive ? 30 : 0)
+            + (dhE6 ? 20 : 0)
             + lcCtx.enemy.vuln;
         const sparxieE1 = (has('sparxie') && eid('sparxie') >= 1)
             ? Math.min(teamCfg.currentPunchline * 1.5, 15)
@@ -1374,10 +1522,14 @@ document.addEventListener('DOMContentLoaded', () => {
             + (has('yaoguang') && teamCfg.ygUltResPen ? ULT_RES_PEN : 0)
             + (has('silverwolf') && eid('silverwolf') >= 6 ? 20 : 0)
             + (has('pearl') && eid('pearl') >= 6 ? 20 : 0)
-            + sparxieE1;
+            + sparxieE1
+            + (has('himekonova') && eid('himekonova') >= 4 ? 20 : 0)
+            + (anaxaPresent && eid('anaxa') >= 2 ? 20 : 0);
         const avE4DefIgnore = (has('aventurine') && eid('aventurine') >= 4) ? 18 : 0;
-        const defIgnoreElation = enemy.extraDefIgnore + (has('yaoguang') && eid('yaoguang') >= 1 ? 20 : 0) + lcCtx.team.defIgnore + avE4DefIgnore;
-        const defIgnoreNormal = enemy.extraDefIgnore + lcCtx.team.defIgnore + avE4DefIgnore;
+        const anaxaE1Def = (anaxaPresent && eid('anaxa') >= 1) ? 16 : 0;
+        const sparkleE2Def = (sparkleUltActive && eid('sparkle') >= 2) ? 30 : 0;
+        const defIgnoreElation = enemy.extraDefIgnore + (has('yaoguang') && eid('yaoguang') >= 1 ? 20 : 0) + lcCtx.team.defIgnore + avE4DefIgnore + anaxaE1Def + sparkleE2Def;
+        const defIgnoreNormal = enemy.extraDefIgnore + lcCtx.team.defIgnore + avE4DefIgnore + anaxaE1Def + sparkleE2Def;
         const elationVulnerability = lcCtx.enemy.elationVuln;
 
         return {
@@ -1407,7 +1559,31 @@ document.addEventListener('DOMContentLoaded', () => {
             mcUltAllCritDmg,
             ahaFaces: has('aeonaha') && teamCfg.ahaFaces,
             ahaAscended,
-            ahaEidolon: has('aeonaha') ? eid('aeonaha') : 0
+            ahaEidolon: has('aeonaha') ? eid('aeonaha') : 0,
+            mainKey,
+            eruditionCount,
+            teamDmgBonus,
+            mainDmgBonus,
+            mainCritDmg,
+            mainCritRate,
+            mainResPen,
+            mainDefIgnore,
+            mainDefIgnoreSkill,
+            mainSkillCritDmg,
+            mainAtkFlat,
+            teamAtkPct,
+            coupDeMain: cdMainActive,
+            cdActive,
+            cyZoneMult,
+            odeOtherDmgBonus,
+            odeTargets,
+            inAhaInstant: !!dyn.inAhaInstant,
+            anaxaTalent: anaxaPresent,
+            anaxaA4SelfCrit,
+            huohuoUltActive,
+            huohuoE6Active,
+            hertaTechAtk: has('theherta') && teamCfg.hertaTechAtk,
+            hertaUltAtk: has('theherta') && teamCfg.hertaUltAtk
         };
     }
 
@@ -1451,7 +1627,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const key = entry.def.key;
         const def = entry.def;
         const ability = entry.ability;
-        const abilityLabel = (def.abilities[ability] && def.abilities[ability].label) || ability;
+        const abilityLabel = (def.abilities && def.abilities[ability] && def.abilities[ability].label) || ability;
         const level = cfg.level || 80;
         const elation = ctx.charCtx[key].elation;
         const notes = [];
@@ -1462,10 +1638,29 @@ document.addEventListener('DOMContentLoaded', () => {
         // Light Cone conditional effects for this character and the Main Character
         const lcPer = (ctx.lcCtx && ctx.lcCtx.perChar && ctx.lcCtx.perChar[key]) || {};
         const lcMain = (ctx.lcCtx && ctx.lcCtx.mainKey === key) ? ctx.lcCtx.main : {};
-        const dmgBonus = (lcPer.dmgBonus || 0) + ((ctx.lcCtx && ctx.lcCtx.team.dmgBonus) || 0) + (lcMain.dmgBonus || 0);
+        const mainTarget = ctx.lcCtx && ctx.lcCtx.mainKey === key;
+        let dmgBonus = (lcPer.dmgBonus || 0) + ((ctx.lcCtx && ctx.lcCtx.team.dmgBonus) || 0) + (lcMain.dmgBonus || 0)
+            + (ctx.teamDmgBonus || 0) + (mainTarget ? (ctx.mainDmgBonus || 0) : 0)
+            + (!mainTarget && ctx.odeOtherDmgBonus && ctx.odeTargets && ctx.odeTargets.includes(key) ? ctx.odeOtherDmgBonus : 0);
+        const transformed = key === 'phainon' && ['enhancedBasic', 'enhancedSkill1', 'enhancedSkill2', 'ult'].includes(ability);
+        if (key === 'phainon') dmgBonus += 45;
+        if (key === 'cerydra' && cfg.eidolon >= 2) dmgBonus += 160;
+        if (key === 'theherta' && ability === 'enhancedSkill') dmgBonus += 50;
+        if (key === 'anaxa') {
+            // Talent is always considered active: target is in Qualitative Disclosure (+30% DMG)
+            if (ability === 'skill') dmgBonus += 100 + 30;
+            else if (ability === 'basic') dmgBonus += 30;
+        }
         const dmgBonusMult = 1 + dmgBonus / 100;
 
-        const mainTarget = ctx.lcCtx && ctx.lcCtx.mainKey === key;
+        // ATK after team and self ATK% buffs (ATK% applies to base ATK) and flat ATK buffs
+        let atkPct = ctx.teamAtkPct || 0;
+        if (ctx.huohuoUltActive && key !== 'huohuo') atkPct += 40 + ((def.maxEnergy || 0) >= 160 ? 24 : 0);
+        if (key === 'phainon') atkPct += 100 + (transformed ? 80 : 0);
+        if (key === 'anaxa' && cfg.eidolon >= 4) atkPct += 60;
+        if (key === 'theherta') atkPct += (ctx.hertaUltAtk ? 80 : 0) + (ctx.hertaTechAtk ? 60 : 0);
+        const flatAtk = mainTarget ? (ctx.mainAtkFlat || 0) : 0;
+        const effectiveAtk = cfg.atk + (def.baseStats.atk || 0) * (atkPct / 100) + flatAtk;
 
         // CRIT stats: build stats + permanent traces + team buffs + Light Cone + Silver Wolf Hidden MMR
         let critRateUsed = cfg.critRate
@@ -1473,7 +1668,11 @@ document.addEventListener('DOMContentLoaded', () => {
             + (lcPer.critRate || 0)
             + (ctx.critRateTeam || 0)
             + (lcMain.critRate || 0)
-            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 20 : 12) : 0);
+            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 20 : 12) : 0)
+            + (mainTarget ? (ctx.mainCritRate || 0) : 0)
+            + (key === 'cerydra' ? 100 : 0)
+            + (key === 'cyrene' ? 50 : 0);
+        const cerydraA2CritDmg = key === 'cerydra' ? Math.min(Math.floor(Math.max(cfg.atk - 2000, 0) / 100) * 18, 360) : 0;
         let critDmgTotal = cfg.critDmg
             + (def.traceCritDmgAuto || 0)
             + ctx.critDmgTeam
@@ -1481,8 +1680,13 @@ document.addEventListener('DOMContentLoaded', () => {
             + (lcMain.critDmg || 0)
             + (key === 'sparxie' && cfg.eidolon >= 2 ? 40 : 0)
             + (key === 'evanescia' && cfg.eidolon >= 2 ? 36 : 0)
-            + (mainTarget ? (ctx.mcUltMainCritDmg || 0) : 0)
-            + (key === 'elationmc' && cfg.eidolon >= 6 ? 100 : 0);
+            + (mainTarget ? (ctx.mcUltMainCritDmg || 0) + (ctx.mainCritDmg || 0) : 0)
+            + ((mainTarget && ability === 'skill') ? (ctx.mainSkillCritDmg || 0) : 0)
+            + (key === 'elationmc' && cfg.eidolon >= 6 ? 100 : 0)
+            + (key === 'himekonova' ? 80 : 0)
+            + cerydraA2CritDmg
+            + (key === 'phainon' ? (30 + (cfg.eidolon >= 1 ? 50 : 0)) : 0)
+            + (key === 'anaxa' ? (ctx.anaxaA4SelfCrit || 0) : 0);
         if (key === 'silverwolf') {
             const mmr = cfg.mmr || 0;
             const rateNeeded = Math.max(0, 100 - critRateUsed);
@@ -1496,17 +1700,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const resPen = ctx.resPenBase
             + (key === 'sparxie' && cfg.eidolon >= 6 ? 20 : 0)
             + (key === 'aventurine' && cfg.eidolon >= 1 ? 24 : 0)
-            + (key === 'evanescia' && cfg.eidolon >= 1 ? 20 : 0);
+            + (key === 'evanescia' && cfg.eidolon >= 1 ? 20 : 0)
+            + (mainTarget ? (ctx.mainResPen || 0) : 0)
+            + (key === 'himekonova' ? (cfg.eidolon >= 4 ? 30 : 20) + (cfg.eidolon >= 6 ? 20 : 0) : 0)
+            + (key === 'cyrene' && cfg.spd >= 180 ? 2 * Math.min(cfg.spd - 180, 60) : 0)
+            + (key === 'cerydra' && ctx.cdActive && cfg.eidolon >= 6 ? 20 : 0)
+            + (key === 'theherta' && cfg.eidolon >= 6 ? 20 : 0)
+            + (key === 'phainon' && transformed && cfg.eidolon >= 2 ? 20 : 0);
         let merrymaking = ctx.merrymakingTeam + (key === 'yaoguang' ? cfg.merrymaking : 0);
         if (key === 'aventurine' && cfg.eidolon >= 6) merrymaking += 25;
         if (key === 'evanescia' && cfg.eidolon >= 6) merrymaking += 15 + Math.floor(Math.min(ctx.bangerStacks, 1000) / 100) * 2;
 
+        const mainDefIgnore = (mainTarget ? (ctx.mainDefIgnore || 0) : 0)
+            + ((mainTarget && ability === 'skill') ? (ctx.mainDefIgnoreSkill || 0) : 0);
         const selfDefIgnoreElation = (lcPer.defIgnoreElation || 0) + (lcMain.defIgnoreElation || 0)
             + (key === 'evanescia' && cfg.eidolon >= 4 ? 15 : 0)
-            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 60 : 30) : 0);
+            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 60 : 30) : 0)
+            + mainDefIgnore;
         const selfDefIgnoreNormal = (lcPer.defIgnoreNormal || 0)
             + (key === 'evanescia' && cfg.eidolon >= 4 ? 15 : 0)
-            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 60 : 30) : 0);
+            + (key === 'aeonaha' && ctx.ahaFaces ? (cfg.eidolon >= 2 ? 60 : 30) : 0)
+            + mainDefIgnore
+            + (key === 'anaxa' ? 28 : 0);
         const elationZones = computeZones(critRateUsed, critDmgTotal, enemy,
             ctx.vulnerability + (ctx.elationVulnerability || 0), resPen,
             ctx.defIgnoreElation + selfDefIgnoreElation, level);
@@ -1518,27 +1733,37 @@ document.addEventListener('DOMContentLoaded', () => {
         let pocketStacks = ctx.bangerStacks;
         let pocketMult = cbMult;
 
+        let outgoingMult = 1;
+        if (key === 'anaxa' && cfg.eidolon >= 6) outgoingMult *= 1.3;
+        if (key === 'himekonova' && cfg.eidolon >= 2 && (ability === 'ult' || ability === 'assist')) outgoingMult *= 1.3;
         const addElation = (label, multiplier, opts = {}) => {
             const el = opts.elation !== undefined ? opts.elation : elation;
             const zoneMult = opts.zoneMult !== undefined ? opts.zoneMult : pocketMult;
             const mm = opts.merrymaking !== undefined ? opts.merrymaking : merrymaking;
             const base = multiplier * ELATION_BASE * (1 + el / 100);
-            const dmg = base * (1 + mm / 100) * zoneMult * dmgBonusMult
+            const dmg = base * (1 + mm / 100) * zoneMult * dmgBonusMult * outgoingMult
                 * elationZones.vulnMult * elationZones.critMult * elationZones.defMult
                 * elationZones.resPenMult * elationZones.dmgRedMult;
             instances.push({ label, multiplier, type: 'elation', dmg, elationUsed: el });
         };
         const addAtk = (label, multiplier) => {
-            const base = multiplier * cfg.atk;
-            const dmg = base * dmgBonusMult * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
+            const base = multiplier * effectiveAtk;
+            const dmg = base * dmgBonusMult * outgoingMult * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
                 * normalZones.resPenMult * normalZones.dmgRedMult;
             instances.push({ label, multiplier, type: 'atk', dmg });
         };
         const addDef = (label, multiplier) => {
             const base = multiplier * cfg.def;
-            const dmg = base * dmgBonusMult * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
+            const dmg = base * dmgBonusMult * outgoingMult * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
                 * normalZones.resPenMult * normalZones.dmgRedMult;
             instances.push({ label, multiplier, type: 'def', dmg });
+        };
+        const addHp = (label, multiplier, hpOverride) => {
+            const hp = hpOverride !== undefined ? hpOverride : (cfg.hp || 0);
+            const base = multiplier * hp;
+            const dmg = base * dmgBonusMult * outgoingMult * normalZones.vulnMult * normalZones.critMult * normalZones.defMult
+                * normalZones.resPenMult * normalZones.dmgRedMult;
+            instances.push({ label, multiplier, type: 'hp', dmg });
         };
 
         if (key === 'yaoguang') {
@@ -1557,7 +1782,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 notes.push(`Ultimate deals no damage. It grants 5 Punchline, gives all allies +20% All-Type RES PEN for 3 turns, and triggers Aha Instant (fixed ${cfg.eidolon >= 1 ? 40 : 20} Punchline counted${cfg.eidolon >= 1 ? ' at E1' : ''}).`);
             }
         } else if (key === 'silverwolf') {
-            if (ability === 'basic') {
+            if (ability === 'techTopLoot') {
+                addElation('Technique — Top Loot Box (90%, 99 Certified Banger)', 0.90, { zoneMult: computePunchlineZone(99) });
+                notes.push('Technique This? Absolute Meta!: Funky Munch Bean triggers 1 Top Loot Box at wave start with a fixed 99 Certified Banger.');
+            } else if (ability === 'basic') {
                 addAtk('Basic ATK — One Punch!', 1.00);
                 addElation('Talent — Certified Banger Elation DMG', 0.40);
                 notes.push('Basic ATK deals ATK DMG to 1 target. While holding Certified Banger, it also deals 40% Imaginary Elation DMG.');
@@ -1577,12 +1805,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 notes.push('Top Loot Box triggers 3 times during Enhanced Basic (90% Elation DMG each). Random Big Flipping Sword True DMG is not counted.');
                 if (cfg.eidolon >= 6) notes.push('E6: Elation DMG during Enhanced Basic is merrymade by +50% (included in the Merrymaking value).');
             } else if (ability === 'elation') {
-                let pStacks = ctx.ahaPunchline;
-                if (cfg.eidolon >= 4) {
-                    pocketLabel = 'Punchline (E4 ×5)';
-                    pStacks = ctx.ahaPunchline * 5;
+                let pStacks = ctx.inAhaInstant ? ctx.ahaPunchline : ctx.bangerStacks;
+                if (ctx.inAhaInstant) {
+                    if (cfg.eidolon >= 4) {
+                        pocketLabel = 'Punchline (E4 ×5)';
+                        pStacks = ctx.ahaPunchline * 5;
+                    } else {
+                        pocketLabel = 'Punchline';
+                    }
                 } else {
-                    pocketLabel = 'Punchline';
+                    pocketLabel = 'Certified Banger';
                 }
                 pocketStacks = pStacks;
                 pocketMult = computePunchlineZone(pStacks);
@@ -1594,7 +1826,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 notes.push('Ultimate deals no direct damage. It enters Godmode Player, grants Enhanced Basic ATK and Enhanced Elation Skill, and deploys a Zone: when an ally inside the Zone consumes SP, Top Loot Box can trigger for 90% Elation DMG (chance 100% → 20% → 4% → 0.8%).');
             }
         } else if (key === 'sparxie') {
-            if (ability === 'basic') {
+            if (ability === 'techStrike') {
+                addAtk('Technique — Content Monetization (50% ATK)', 0.50);
+                notes.push('Technique Content Monetization: entering combat deals 50% ATK Fire DMG to all enemies and recovers 2 SP.');
+            } else if (ability === 'basic') {
                 addAtk('Basic ATK — Cat Got Your Flametongue?', 1.00);
                 notes.push('Basic ATK deals 100% ATK Fire DMG to 1 target.');
             } else if (ability === 'enhancedBasic') {
@@ -1608,8 +1843,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (eng > 0) addElation(`Talent — Extra Elation instances ×${eng} (20% each)`, 0.20 * eng);
                 notes.push(`Enhanced Basic ATK requires Skill first. Normal ATK multipliers include +20% main / +10% adjacent per Engagement Farming stack (${eng} stacks). Talent deals 40% main + 20% adjacent + 20% per Engagement Farming stack Fire Elation DMG while holding Certified Banger.`);
             } else if (ability === 'elation') {
-                pocketLabel = 'Punchline';
-                pocketStacks = ctx.ahaPunchline;
+                pocketLabel = ctx.inAhaInstant ? 'Punchline' : 'Certified Banger';
+                pocketStacks = ctx.inAhaInstant ? ctx.ahaPunchline : ctx.bangerStacks;
                 pocketMult = computePunchlineZone(pocketStacks);
                 addElation('Elation Skill — AoE', 0.50);
                 addElation('Elation Skill — 20 random hits (25% each)', 5.00);
@@ -1656,7 +1891,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (key === 'aventurine') {
             const fervorCap = cfg.eidolon >= 2 ? 50 : 30;
             const fervor = clamp(ctx.avFervor || 0, 0, fervorCap);
-            if (ability === 'basic') {
+            if (ability === 'techStrike') {
+                addAtk('Technique — Make Waves in Still Waters (100% ATK)', 1.00);
+                notes.push('Technique Make Waves in Still Waters: entering combat deals 100% ATK Quantum DMG to all enemies and grants 2 Fervor + 20 Certified Banger.');
+            } else if (ability === 'basic') {
                 addAtk('Basic ATK — Dead Center, the Torrent Hits', 1.00);
                 notes.push('Basic ATK deals 100% ATK Quantum DMG to 1 target in 4 hits.');
             } else if (ability === 'skill') {
@@ -1664,15 +1902,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 addElation('Talent — Certified Banger Elation DMG', 0.40);
                 notes.push('Skill deals 240% ATK AoE, gains 4 Punchline and 4 Fervor. While holding Certified Banger it also deals 40% Quantum Elation DMG (Lv10).');
             } else if (ability === 'elation') {
-                pocketLabel = 'Punchline';
-                pocketStacks = ctx.ahaPunchline;
+                pocketLabel = ctx.inAhaInstant ? 'Punchline' : 'Certified Banger';
+                pocketStacks = ctx.inAhaInstant ? ctx.ahaPunchline : ctx.bangerStacks;
                 pocketMult = computePunchlineZone(pocketStacks);
                 addElation('Elation Skill — Cheers! To Summer\'s Blaze AoE', 0.60);
                 addElation('Elation Skill — 10 random hits (18% each)', 1.80);
                 notes.push('Cheers! To Summer\'s Blaze is used in Aha Instant with Punchline. It deals 60% AoE + 10 random hits of 18% (Lv10).');
             } else if (ability === 'elationAllIn') {
-                pocketLabel = 'Punchline';
-                pocketStacks = ctx.ahaPunchline;
+                pocketLabel = ctx.inAhaInstant ? 'Punchline' : 'Certified Banger';
+                pocketStacks = ctx.inAhaInstant ? ctx.ahaPunchline : ctx.bangerStacks;
                 pocketMult = computePunchlineZone(pocketStacks);
                 addElation('All In! — AoE', 0.60);
                 addElation('All In! — 10 random hits (18% each)', 1.80);
@@ -1687,7 +1925,10 @@ document.addEventListener('DOMContentLoaded', () => {
             notes.push('A6 gives Aventurine himself +48% CRIT DMG permanently (applied automatically). The team buff gives all allies, including Aventurine, another +48% CRIT DMG.');
             notes.push('Fervor: gains 1 after a teammate attacks (2 after own attacks via trace), cap 30 (50 at E2). At 10 Fervor (E1: 10/20/30; E2: also 40/50) it triggers a free Cheers! with fixed 20 Punchline (not added to this card).');
         } else if (key === 'evanescia') {
-            if (ability === 'basic') {
+            if (ability === 'techStrike') {
+                addAtk('Technique — Petalfall: Floral Reminiscence (100% ATK)', 1.00);
+                notes.push('Technique Petalfall: Floral Reminiscence: entering combat deals 100% ATK Physical DMG to all enemies and grants 20 Certified Banger.');
+            } else if (ability === 'basic') {
                 addAtk('Basic ATK — Syllabus: Pop Quiz', 1.00);
                 notes.push('Basic ATK deals 100% ATK Physical DMG to 1 target.');
             } else if (ability === 'skill') {
@@ -1695,8 +1936,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 addElation('Talent — Certified Banger Elation DMG', 0.16);
                 notes.push('Skill deals 300% ATK to the main target and 150% to adjacent targets (Lv10), and gains 10 Punchline. Only the main target is counted here. While holding Certified Banger it deals an extra 16% Physical Elation DMG to targets hit.');
             } else if (ability === 'elation') {
-                pocketLabel = 'Punchline';
-                pocketStacks = ctx.ahaPunchline;
+                pocketLabel = ctx.inAhaInstant ? 'Punchline' : 'Certified Banger';
+                pocketStacks = ctx.inAhaInstant ? ctx.ahaPunchline : ctx.bangerStacks;
                 pocketMult = computePunchlineZone(pocketStacks);
                 addElation('Elation Skill — Scarlet: Elation or Execution', 1.10);
                 notes.push('Elation Skill deals 110% Physical Elation DMG to all enemies (Lv10) and gains 5 Certified Banger.');
@@ -1722,8 +1963,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 addElation('Talent — Certified Banger Elation DMG', 0.30);
                 notes.push('Skill deals 60% ATK AoE (Lv10) and gains 20 Certified Banger. While holding Certified Banger it also deals 30% Lightning Elation DMG to all enemies, using the highest Certified Banger among allies.');
             } else if (ability === 'elation') {
-                pocketLabel = 'Punchline';
-                pocketStacks = ctx.ahaPunchline;
+                pocketLabel = ctx.inAhaInstant ? 'Punchline' : 'Certified Banger';
+                pocketStacks = ctx.inAhaInstant ? ctx.ahaPunchline : ctx.bangerStacks;
                 pocketMult = computePunchlineZone(pocketStacks);
                 addElation('Elation Skill — 8 random hits (20% each)', 1.60);
                 addElation('Elation Skill — Final distributed hit', 0.60);
@@ -1747,8 +1988,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 notes.push('Skill grants one ally (not Aha) the Emanator of Elation state (+20% Elation at Lv10; applied to the Main Character when its toggle is on, unless Aha is the Main Character) and deals 50% Quantum Elation DMG to all enemies as a follow-up attack, using Certified Banger.');
                 notes.push('A2: the follow-up attack also deals 20% Elation DMG of the Emanator\'s Type and recovers 1 Skill Point (not added here).');
             } else if (ability === 'elation') {
-                pocketLabel = 'Punchline';
-                pocketStacks = ctx.ahaPunchline;
+                pocketLabel = ctx.inAhaInstant ? 'Punchline' : 'Certified Banger';
+                pocketStacks = ctx.inAhaInstant ? ctx.ahaPunchline : ctx.bangerStacks;
                 pocketMult = computePunchlineZone(pocketStacks);
                 addElation('Elation Skill — Yes Aha At Full Moon (AoE)', 0.60);
                 notes.push(`Elation Skill deals 60% Quantum Elation DMG to all enemies (Lv10) at the end of Aha Instant, plus True DMG equal to ${cfg.eidolon >= 4 ? 25 : 20}% of all non-True DMG dealt by allies during that Aha Instant, split evenly (True DMG is not added to this card).`);
@@ -1762,10 +2003,219 @@ document.addEventListener('DOMContentLoaded', () => {
             if (cfg.eidolon >= 2) notes.push('E2: enhances Path of Elation Ascension effects for all Elation allies (Trailblazer: Ultimate CRIT DMG +30% instead of +20%, triggered Elation Skill multiplier +300% instead of +200%).');
             if (cfg.eidolon >= 4) notes.push('E4: Elation Skill True DMG multiplier +25% of original; when Aha deals Elation DMG, an additional 100% of teammates\' cumulative Certified Banger is counted (not added to this card).');
             if (cfg.eidolon >= 6) notes.push('E6: enemies always carry Elation Debt of at least 20% of Max HP; after the first Ultimate, Aha advances by 100% and gains 100 Punchline (not applied here).');
+        } else if (key === 'himekonova') {
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Enkindle the First Lodestar', 1.00);
+                notes.push('Basic ATK deals 100% ATK Fire DMG to 1 target (Lv6).');
+            } else if (ability === 'skill') {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Skill deals no damage. It gains Navigator\'s Semaphore for 3 turns: all allies deal +20% DMG (Team Buffs toggle), and it recovers all Assist Skill uses.');
+            } else if (ability === 'assist') {
+                addAtk('Assist Skill — AoE (Himeko • Nova use)', 2.00);
+                addAtk('Assist Skill — 4 random hits (32% each)', 1.28);
+                notes.push('Assist Skill used by Himeko • Nova: 200% ATK Fire AoE + 4 × 32% ATK random hits (Lv10). When another ally uses it: 160% AoE + 3 × 24%. A6: her own Assist Skill does not consume uses; A4 gives Trailblaze Companions an extra Ultimate turn. E1 adds 1 extra DMG instance.');
+            } else {
+                addAtk('Ultimate — Hyperluminal Particle Beam + Orbital Annihilation Pulse (AoE)', 2.52);
+                addAtk('Ultimate — 9 random hits (30% each)', 2.70);
+                addAtk('Ultimate — Final Hit (3 × 80%)', 2.40);
+                notes.push('Ultimate full sequence (Lv10): 6 Hyperluminal Particle Beams (6 × 32% AoE), 3 Orbital Annihilation Pulses (3 × 20% AoE + 9 × 30% random) and Final Hit (3 × 80%) = up to 762% to one target. A6 gives 3 Source Energy at Ultimate start and +30% random-hit DMG when Source Energy is 3+ (not added). E2: Ultimate DMG ×1.3 (included).');
+            }
+            if (cfg.eidolon >= 4) notes.push('E4: Talent +20% All-Type RES PEN now applies to all allies, and Himeko • Nova gets +30% instead (applied automatically).');
+            if (cfg.eidolon >= 6) notes.push('E6: +20% Fire RES PEN (included), Source Energy cap 6, Assist Skill DMG +75%, and extra Source Energy effects (not all added).');
+            notes.push('Talent: while on field, Himeko • Nova gets +20% All-Type RES PEN and +80% CRIT DMG (applied automatically). Companion Protocol: Verdict/Decimation effects are not counted (they need specific Trailblaze Companion allies).');
+        } else if (key === 'cyrene') {
+            if (ability === 'basic') {
+                addHp('Basic ATK — Lo, Hope Takes Flight! (Max HP)', 0.50);
+                notes.push('Basic ATK deals Ice DMG equal to 50% of Cyrene\'s Max HP to 1 target (Lv6).');
+            } else if (ability === 'enhancedBasic') {
+                addHp('Enhanced Basic — Main target (Max HP)', 0.30);
+                addHp('Enhanced Basic — All enemies (Max HP)', 0.30);
+                notes.push('Enhanced Basic ATK (after first Ultimate) deals 30% Max HP to the designated enemy, then 30% Max HP to all enemies (Lv6).');
+            } else if (ability === 'skill') {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Skill deals no damage. It deploys a Zone for 2 turns (permanent after the first Ultimate) that makes every ally damage instance deal +24% True DMG (Team Buffs toggle).');
+            } else if (ability === 'memo') {
+                const demHp = (cfg.hp || 0) * 1.24;
+                addHp('Memosprite Skill — Minuet of Blooms and Plumes (AoE)', 0.60, demHp);
+                addHp('Ode to Ego bounces (3 teammates × 60%)', 1.80, demHp);
+                notes.push('Demiurge Max HP = 124% of Cyrene Max HP while on field (+24% Talent, Lv6). Minuet deals 60% of Demiurge Max HP AoE plus 1 bounce of 60% per different teammate that gave Cyrene Recollection (3 assumed; up to 6 bounces). E1 adds 12 bounces, E3 raises to Lv7 (66%), E4 raises bounce multiplier during battle.');
+            } else {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Ultimate deals no damage. It summons Demiurge (Max HP = 100% of Cyrene Max HP), enters Ripples of Past Reverie, gives Cyrene and Demiurge +50% CRIT Rate (included), makes the Skill Zone permanent, and makes all allies\' Ultimates immediately available.');
+            }
+            notes.push('Talent: all allies deal +20% DMG while Cyrene is on the field; A6 adds another +20% DMG at SPD 180+ and gives Cyrene/Demiurge +2% Ice RES PEN per SPD over 180 (max +120%, included). Skill Zone adds 24% True DMG of every ally damage instance (+24% more at E2, included at max).');
+            notes.push('Memosprite Skill Ode to All Lives gives a non-Chrysos Heir ally (Main Character) +40% DMG for 2 turns (Team Buffs toggle). Target-specific Ode buffs for other Chrysos Heirs are not counted.');
+            if (cfg.eidolon >= 6) notes.push('E6: first Ultimate advances all allies by 100%; Ode to Ego triggers enemy -20% DEF and 24% ally action advance (not added).');
+        } else if (key === 'danhengpt') {
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Aegis Vitae', 1.00);
+                notes.push('Basic ATK deals 100% ATK Physical DMG to 1 target (Lv6).');
+            } else if (ability === 'skill') {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Skill deals no damage. It designates one ally as Bondmate and gives all allies a Shield equal to 20% of DHPT\'s ATK + 400 for 3 turns. Bondmate gains flat ATK equal to 15% of DHPT\'s ATK (A2, Team Buffs toggle).');
+            } else {
+                addAtk('Ultimate — A Dragon\'s Zenith Knows No Rue (AoE)', 3.00);
+                notes.push('Ultimate deals 300% ATK Physical DMG to all enemies (Lv10), shields all allies, and enhances Souldragon for 2 actions. Enhanced Souldragon follow-up deals 80% DHPT ATK + 80% Bondmate ATK (+40% Bondmate ATK single-target from A6); not added to this card. E2: 4 actions and doubled Bondmate Additional DMG.');
+            }
+            notes.push('Talent: Souldragon (165 SPD) acts to cleanse 1 debuff and shield all allies. A4: 40% action advance at battle start; Bondmate attacks advance Souldragon by 15%.');
+            if (cfg.eidolon >= 1) notes.push('E1: Bondmate gets +18% All-Type RES PEN for 3 turns (applied automatically).');
+            if (cfg.eidolon >= 6) notes.push('E6: while Bondmate is on field, all enemies take +20% DMG and Bondmate ignores 12% DEF (both applied automatically); Bondmate also deals 330% ATK Additional DMG when DHPT uses Ultimate (not added).');
+        } else if (key === 'cerydra') {
+            if (ability === 'basic') {
+                addAtk('Basic ATK — King\'s Castling', 1.00);
+            } else if (ability === 'skill') {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Skill deals no damage. It grants Military Merit and 1 Charge; at 6 Charge it becomes Peerage. With the Cerydra toggle on, the Main Character has Peerage: +24% of Cerydra\'s ATK as flat ATK, +10% All-Type RES PEN, +72% CRIT DMG for Skill DMG, 16% (+20% for Skill at E1) DEF ignore, and Coup de Main duplicates their Skill (Skill damage doubled).');
+            } else {
+                const ultMult = 2.40 + (cfg.eidolon >= 4 ? 2.40 : 0);
+                addAtk('Ultimate — Scholar\'s Mate (AoE)', ultMult);
+                notes.push('Ultimate deals 240% ATK Wind DMG to all enemies (Lv10) and grants 2 Charge' + (cfg.eidolon >= 4 ? '; E4 adds +240% multiplier (included)' : '') + '.');
+            }
+            if (ctx.cdActive) addAtk('Talent — Additional Wind DMG after Military Merit holder attacks (60%)', 0.60);
+            notes.push('Talent: the Military Merit holder gains flat ATK equal to 24% of Cerydra\'s ATK (Team Buffs toggle). After the holder attacks, Cerydra deals 60% ATK Additional Wind DMG (up to 20 times; counted above). A2 gives CRIT DMG equal to +18% per 100 ATK over 2000 (max +360%, applied) and A4 gives +100% CRIT Rate (applied).');
+            if (cfg.eidolon >= 2) notes.push('E2: Military Merit holder +40% DMG (applied to Main Character) and Cerydra +160% DMG (applied).');
+            if (cfg.eidolon >= 6) notes.push('E6: Military Merit holder and Cerydra get +20% All-Type RES PEN (applied), and additional-damage multiplier +300% (not applied).');
+        } else if (key === 'phainon') {
+            if (ability === 'techStrike') {
+                addAtk('Technique — Beginning of the End (200% ATK)', 2.00);
+                notes.push('Technique Beginning of the End: entering combat restores 25 Energy to allies, grants 2 Scourge + 1 SP, and deals 200% ATK Physical DMG to all enemies.');
+            } else if (ability === 'basic') {
+                addAtk('Basic ATK — Stride to Deliverance', 1.00);
+            } else if (ability === 'skill') {
+                addAtk('Skill — Main target', 3.00);
+                addAtk('Skill — Adjacent target 1', 1.20);
+                addAtk('Skill — Adjacent target 2', 1.20);
+                notes.push('Skill deals 300% ATK to the main target and 120% to adjacent targets (Lv10).');
+            } else if (ability === 'enhancedBasic') {
+                addAtk('Enhanced Basic — Main target', 2.50);
+                addAtk('Enhanced Basic — Adjacent target 1', 0.75);
+                addAtk('Enhanced Basic — Adjacent target 2', 0.75);
+                notes.push('Khaslana Enhanced Basic deals 250% ATK main + 75% adjacent (Lv6) and gains +2 Scourge.');
+            } else if (ability === 'enhancedSkill1') {
+                const stacks = cfg.eidolon >= 4 ? 5 : 1;
+                const factor = 1 + 0.20 * stacks;
+                addAtk(`Enhanced Skill I — AoE (40% × ${factor.toFixed(1)})`, 0.40 * factor);
+                addAtk(`Enhanced Skill I — 4 random hits (30% × ${factor.toFixed(1)} each)`, 1.20 * factor);
+                notes.push(`Khaslana Enhanced Skill I deals 40% ATK AoE + 4 × 30% random hits (Lv10), multiplied by (1 + 20% per Soulscorch stack). Assumes ${stacks} stack${stacks > 1 ? 's' : ''}${cfg.eidolon >= 4 ? ' (E4 gives +4 stacks)' : ''}.`);
+            } else if (ability === 'enhancedSkill2') {
+                const before = instances.length;
+                addAtk('Enhanced Skill II — 16 random hits (45% each)', 7.20);
+                addAtk('Enhanced Skill II — Distributed hit (450%, 4 Scourge)', 4.50);
+                notes.push('Khaslana Enhanced Skill II consumes up to 4 Scourge: 4 hits of 45% per Scourge, plus 450% ATK divided among enemies when 4 Scourge is consumed (Lv10 total 1170%).');
+                if (cfg.eidolon >= 6) {
+                    const skillDmg = instances.slice(before).reduce((s, i) => s + (Number.isFinite(i.dmg) ? i.dmg : 0), 0);
+                    instances.push({ label: 'E6 — True DMG (36% of Enhanced Skill II damage)', multiplier: 0.36, type: 'true', dmg: skillDmg * 0.36 });
+                }
+            } else {
+                addAtk('Ultimate — Final hit (960% divided among enemies)', 9.60);
+                notes.push('Ultimate has no transformation damage. At the end of the last extra turn, the final hit deals 960% ATK divided among all enemies (Lv10). Buffs during Khaslana (ATK +80%, A6, A4, E2 RES PEN) are applied to this card.');
+            }
+            notes.push('Buffs treated as active: A6 +100% ATK (2 stacks), A4 +45% DMG, Talent +30% CRIT DMG when targeted by a teammate (all included). During Khaslana (Enhanced Basic/Skill and Ultimate): +80% ATK from Talent (included).');
+            if (cfg.eidolon >= 1) notes.push('E1: +50% CRIT DMG when using Ultimate (included).');
+            if (cfg.eidolon >= 2) notes.push('E2: +20% Physical RES PEN while Khaslana (included during Enhanced abilities and Ultimate).');
+        } else if (key === 'anaxa') {
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Pain, Brews Truth', 1.00);
+                addAtk('Talent — Extra Skill instance (5 × 70%)', 3.50);
+                notes.push('Basic ATK deals 100% ATK Wind DMG (Lv6). The Talent is considered active: the target is in Qualitative Disclosure (+30% DMG), so Anaxa auto-casts one extra Skill instance (counted).');
+            } else if (ability === 'skill') {
+                addAtk('Skill — 5 hits (70% each)', 3.50);
+                addAtk('Talent — Extra Skill instance (5 × 70%) — Skill used twice', 3.50);
+                notes.push('Skill deals 5 × 70% = 350% ATK (Lv10), doubled to 700% because the Talent is considered active (Qualitative Disclosure: target has 5+ Weakness types, so one extra Skill instance is auto-cast). +20% DMG per attackable enemy on field (5 enemies = +100% included) and +30% DMG vs Qualitative Disclosure — both in DMG Bonus.');
+            } else {
+                addAtk('Ultimate — Sprouting Life Sculpts Earth (AoE)', 1.60);
+                notes.push('Ultimate deals 160% ATK Wind DMG to all enemies (Lv10) and implants all 7 Weakness types (Sublimation) until the start of the target\'s turn; targets without Control RES are unable to act.');
+            }
+            notes.push('Talent: each hit implants 1 random Weakness the target lacks; targets with 5+ Weakness types become Qualitative Disclosure and take +30% DMG. Considered always active, so Basic/Skill also trigger one extra Skill instance.');
+            notes.push('A4: 1 Erudition → Anaxa +140% CRIT DMG; 2+ Erudition → all allies +50% DMG (applied automatically by team Erudition count; E6 enables both). A6: 4% DEF ignore per distinct Weakness type (7 types = 28% assumed, applied).');
+            if (cfg.eidolon >= 1) notes.push('E1: Skill hits reduce enemy DEF by 16% for 2 turns (applied to the team as DEF ignore).');
+            if (cfg.eidolon >= 2) notes.push('E2: enemies get -20% All-Type RES (applied to the team).');
+            if (cfg.eidolon >= 4) notes.push('E4: Skill gives +30% ATK for 2 turns, 2 stacks (+60%, applied).');
+            if (cfg.eidolon >= 6) notes.push('E6: Anaxa\'s DMG becomes 130% (included) and both A4 effects apply.');
+        } else if (key === 'theherta') {
+            const erud = (ctx.eruditionCount || 0) >= 2;
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Did You Get It', 1.00);
+            } else if (ability === 'skill') {
+                addAtk('Skill — Main target (3 × 70%)', 2.10);
+                addAtk('Skill — Adjacent target 1 (3 × 70%)', 2.10);
+                addAtk('Skill — Adjacent target 2 (3 × 70%)', 2.10);
+                notes.push('Skill deals 3 × 70% ATK Ice DMG to the main target and adjacent targets (Lv10) and inflicts Interpretation.');
+            } else if (ability === 'enhancedSkill') {
+                const stacks = 42;
+                const mainBonus = 0.40 + stacks * (erud ? 0.16 : 0.08);
+                const otherBonus = 0.40 + stacks * (erud ? 0.08 : 0.04);
+                addAtk('Enhanced Skill — Main target hits (3 × 80%)', 2.40);
+                addAtk(`Enhanced Skill — Final AoE on main target (40% + 42 × ${erud ? 16 : 8}%)`, mainBonus);
+                addAtk('Enhanced Skill — Final AoE on other targets (2 × 40% + 42 stacks)', otherBonus * 2);
+                notes.push(`Enhanced Skill (Hear Me Out) deals 3 × 80% to main/adjacent targets and a final 40% AoE hit (Lv10). Assumes 42 Interpretation stacks: final hit gets +8% per stack on the primary target (${erud ? 'doubled with 2+ Erudition' : 'no Erudition bonus'}) and +4% on other targets. A2 gives +50% Ice DMG at 42 stacks (included).`);
+            } else {
+                addAtk('Ultimate — Told Ya! Magic Happens (AoE, 200% + 99% Answers)', 2.99);
+                notes.push('Ultimate deals 200% ATK Ice DMG to all enemies (Lv10) plus +1% per Answer stack (up to 99 stacks = +99%, included), grants +80% ATK for 3 turns (applied automatically), advances her action and gives 1 Inspiration. E6 adds +140% / +250% / +400% Ultimate multiplier at 3 / 2 / 1 enemies (not added).');
+            }
+            notes.push('Talent: enemies get Interpretation stacks (8% primary / 4% others per stack, doubled with 2+ Erudition). A4: 2+ Erudition gives all allies +80% CRIT DMG (toggle; needs 2+ Erudition in team).');
+            if (cfg.eidolon >= 6) notes.push('E6: +20% Ice RES PEN (applied automatically).');
+            notes.push('E1 counts adjacent Interpretation stacks; E2 adds Inspiration and 35% action advance; E4 gives Erudition allies +12% SPD (not damage).');
+        } else if (key === 'sparkle') {
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Monodrama', 1.00);
+                notes.push('Basic ATK deals 100% ATK Quantum DMG (Lv6).');
+            } else if (ability === 'skill') {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Skill deals no damage. The Main Character gains CRIT DMG +24% of Sparkle\'s CRIT DMG + 45% for 2 turns (Lv10; E6 adds +30% of Sparkle CRIT DMG) and 50% action advance (Team Buffs toggle).');
+            } else {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Ultimate deals no damage. It recovers 6 SP and gives all allies Cipher for 3 turns, making the Talent DMG taken bonus +6% more per stack (included via toggle).');
+            }
+            notes.push('Talent: enemies take +4% DMG per stack (max 3); with Cipher +6% more per stack → +30% total (toggle; included in Vulnerability).');
+            notes.push('A6 Nocturne gives all allies +45% ATK (applied automatically) and the Skill-buff holder +10% All-Type RES PEN (applied). E1: Cipher allies +40% ATK (applied when Ultimate toggle is on). E2: each Talent stack reduces enemy DEF by 10% (30% at 3 stacks, applied when Ultimate toggle is on). +24% CRIT DMG trace (auto).');
+        } else if (key === 'sunday') {
+            if (ability === 'basic') {
+                addAtk('Basic ATK — Gleaming Admonition', 1.00);
+                notes.push('Basic ATK deals 100% ATK Imaginary DMG (Lv6).');
+            } else if (ability === 'skill') {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Skill deals no damage. The Main Character gains +30% DMG for 2 turns (+50% more if the target has a summon → +80%, noted), forward action, +20% CRIT Rate for 3 turns (+60% at E6) and E1 16% DEF ignore — all applied via Team Buffs toggles.');
+            } else {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Ultimate deals no damage. The Main Character becomes Beatified for 3 turns: CRIT DMG +30% of Sunday\'s CRIT DMG + 12% (Lv10), 20% Energy restore (at least 40), and at E2 +30% DMG — applied via Team Buffs toggles.');
+            }
+            notes.push('Talent: Skill target gains +20% CRIT Rate for 3 turns (applied; E6 stacks to 3 → +60% and converts CRIT Rate above 100% to CRIT DMG, conversion not applied). Traces: A2 min 40 Energy restore; A4 +25 Energy at battle start; A6 cleanses 1 debuff. +37.3% CRIT DMG trace (auto).');
+        } else if (key === 'huohuo') {
+            if (ability === 'basic') {
+                addHp('Basic ATK — Banner: Stormcaller (Max HP)', 0.50);
+                notes.push('Basic ATK deals Wind DMG equal to 50% of Huohuo\'s Max HP (Lv6; 55% at E5).');
+            } else if (ability === 'skill') {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Skill deals no damage. It dispels 1 debuff and heals the target and adjacent allies; it also grants Divine Provision for 3 turns.');
+            } else {
+                noDamage = true;
+                isAttack = false;
+                notes.push('Ultimate deals no damage. All allies except Huohuo gain +40% ATK for 2 turns (Lv10) and restore 20% of their Max Energy; A4 adds +24% ATK for allies with 160+ Max Energy (applied via Team Buffs toggle).');
+            }
+            notes.push('Talent: Divine Provision heals allies when their turn starts or they use Ultimate. Traces: A4 gives CC RES +35% and the extra ATK buff; A6 restores 1 Energy when Talent heals. E1 gives all allies +12% SPD while Divine Provision is active (not damage).');
+            if (cfg.eidolon >= 6) notes.push('E6: healed allies deal +50% DMG for 2 turns (Team Buffs toggle, applied at E6).');
+        }
+
+        // Cerydra Coup de Main: the Main Character's Skill is copied and used again
+        if (mainTarget && ctx.coupDeMain && ability === 'skill' && instances.length > 0) {
+            const copies = instances.map(inst => Object.assign({}, inst, { label: inst.label + ' (Coup de Main — Skill used twice)' }));
+            instances.push(...copies);
+            notes.push('Cerydra Coup de Main: the Main Character\'s Skill is copied and used a second time (Skill damage doubled).');
         }
 
         // Elation Trailblazer Ultimate: trigger the Main Character's Elation Skill once (fixed 20 Punchline)
-        if (mainTarget && ctx.mcUlt) {
+        if (mainTarget && ctx.mcUlt && key === 'elationmc' && ability === 'ult') {
             const extra = getTriggeredElationSkill(key, cfg, ability, ctx);
             if (extra && extra.multiplier > 0) {
                 addElation('Extra Elation Skill (Elation Trailblazer Ultimate — 20 Punchline)', extra.multiplier, { zoneMult: extra.zoneMult });
@@ -1799,10 +2249,20 @@ document.addEventListener('DOMContentLoaded', () => {
             notes.push(`Great Boon: Yao Guang's talent adds ${triggers} instance${triggers > 1 ? 's' : ''} of 20% Elation DMG using max(attacker, Yao Guang) Elation.`);
         }
 
+        // Cyrene Skill Zone: every ally damage instance deals extra True DMG (24%, up to 48% at E2)
+        if (ctx.cyZoneMult && instances.length > 0) {
+            const preTotal = instances.reduce((sum, i) => sum + (Number.isFinite(i.dmg) ? i.dmg : 0), 0);
+            if (preTotal > 0) {
+                instances.push({ label: `Cyrene Skill Zone — True DMG (${fmtPct(ctx.cyZoneMult)}% of damage)`, multiplier: ctx.cyZoneMult / 100, type: 'true', dmg: preTotal * ctx.cyZoneMult / 100 });
+                notes.push(`Cyrene Skill Zone adds ${fmtPct(ctx.cyZoneMult)}% True DMG of every ally damage instance.`);
+            }
+        }
+
         const total = instances.reduce((sum, i) => sum + (Number.isFinite(i.dmg) ? i.dmg : 0), 0);
         const hasElation = instances.some(i => i.type === 'elation');
         const hasAtk = instances.some(i => i.type === 'atk');
         const hasDef = instances.some(i => i.type === 'def');
+        const hasHp = instances.some(i => i.type === 'hp');
 
         return {
             key,
@@ -1817,14 +2277,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 hasElation,
                 hasAtk,
                 hasDef,
+                hasHp,
                 elation,
                 elationParts: ctx.charCtx[key].elationParts,
-                atk: cfg.atk,
+                atk: effectiveAtk,
+                hp: cfg.hp || 0,
                 def: cfg.def,
                 critRate: elationZones.critRate,
                 critDmgTotal: elationZones.critDmgTotal,
                 critMult: elationZones.critMult,
                 vuln: ctx.vulnerability,
+                enemyRes: elationZones.enemyRes,
                 defMultElation: elationZones.defMult,
                 defIgnoreElation: elationZones.defIgnore,
                 defMultNormal: normalZones.defMult,
@@ -1840,6 +2303,978 @@ document.addEventListener('DOMContentLoaded', () => {
                 pocketMult,
                 notes: notes.concat(lcPer.notes || [])
             }
+        };
+    }
+
+    // ===== Cycle simulation (Cycle 0 = 150 Action Value from battle start) =====
+    const SIM_DURATION = 150;
+    const SIM_START_SP = 3;
+    const SIM_ENEMY_SPD = 200;
+    const SIM_ENEMY_ATK_RATIO = 0.10;
+    const SIM_BASE_HP = 1200;
+    const SIM_CYRENE_CHARGE_NEEDED = 8;
+    const SIM_PHAINON_COREFLAME_NEEDED = 4;
+    const MAX_ENERGY = {
+        yaoguang: 130, silverwolf: 110, sparxie: 130, pearl: 130, aventurine: 110,
+        evanescia: 130, elationmc: 130, aeonaha: 140,
+        himekonova: 150, cyrene: 0, danhengpt: 135, cerydra: 130, phainon: 0,
+        anaxa: 140, theherta: 220, sparkle: 110, sunday: 130, huohuo: 140
+    };
+    const SIM_ELATION_ABILITY = {
+        yaoguang: 'skill', silverwolf: 'elation', sparxie: 'elation', pearl: 'elation',
+        aventurine: 'elationAllIn', evanescia: 'elation', elationmc: 'elation', aeonaha: 'elation'
+    };
+    const SIM_SUPPORT_PRIORITY = ['cerydra', 'sunday', 'sparkle', 'cyrene', 'danhengpt', 'himekonova', 'huohuo', 'elationmc', 'aeonaha'];
+
+    function simHasBuff(state, id, targetKey) {
+        return state.buffs.some(b => b.id === id && (!targetKey || !b.targetKey || b.targetKey === targetKey));
+    }
+    function simGainEnergy(state, key, amount, cfgs) {
+        const maxEnergy = state.maxEnergy[key];
+        if (maxEnergy > 0) {
+            let regenRate = cfgs[key] ? cfgs[key].energyRegen : 100;
+            const lc = lcStates[key];
+            if (lc && lc.lc === 'whenSee' && simHasBuff(state, `lc:${key}:fortune`)) {
+                const superimposition = clamp(Number(lc.sup) || 1, 1, 5);
+                regenRate += LIGHT_CONE_DEFS.whenSee.effects[0].values[superimposition - 1];
+            }
+            state.energy[key] = Math.min(maxEnergy, state.energy[key] + amount * regenRate / 100);
+        }
+    }
+    function simAddBuff(state, id, opts) {
+        opts = opts || {};
+        const targetKey = opts.targetKey || null;
+        const existing = state.buffs.find(b => b.id === id && (b.targetKey || null) === targetKey);
+        if (existing) {
+            existing.turns = opts.turns;
+            existing.tickKey = opts.tickKey;
+            return existing;
+        }
+        const buff = { id, tickKey: opts.tickKey, turns: opts.turns, targetKey };
+        state.buffs.push(buff);
+        return buff;
+    }
+    function simSyncState(state, ahaWas) {
+        state.odeTargets = Array.from(new Set(state.buffs.filter(b => b.id === 'cyOde').map(b => b.targetKey).filter(Boolean)));
+        const ahaNow = simHasBuff(state, 'ahaInstant');
+        if (ahaWas && !ahaNow) state.ahaInstantUsed.clear();
+    }
+    function simTickBuffsStart(state, key) {
+        state.buffs.forEach(b => {
+            if (b.tickKey === key && Number.isFinite(b.turns)) b.turns -= 1;
+        });
+    }
+    function simRemoveExpiredBuffs(state) {
+        const ahaWas = simHasBuff(state, 'ahaInstant');
+        state.buffs = state.buffs.filter(b => !Number.isFinite(b.turns) || b.turns > 0);
+        simSyncState(state, ahaWas);
+    }
+    function simEffectiveSpd(key, state, cfgs, entries) {
+        let spd = cfgs[key].spd || 100;
+        let spdPct = simHasBuff(state, 'avSpd', key) ? 30 : 0;
+        if (entries) {
+            const huohuo = entries.find(e => e.def.key === 'huohuo');
+            if (huohuo && cfgs.huohuo.eidolon >= 1 && simHasBuff(state, 'divineProvision')) spdPct += 12;
+            const herta = entries.find(e => e.def.key === 'theherta');
+            const self = entries.find(e => e.def.key === key);
+            if (herta && cfgs.theherta.eidolon >= 4 && self && self.def.path === 'Erudition') spdPct += 12;
+        }
+        spd *= 1 + spdPct / 100;
+        if (simHasBuff(state, 'cdVici', key)) spd += 20;
+        return spd;
+    }
+    // When SPD changes, keep the remaining distance and rescale remaining AV (old SPD / new SPD).
+    function simSyncSpeeds(state, entries, cfgs) {
+        entries.forEach(e => {
+            const k = e.def.key;
+            const newSpd = simEffectiveSpd(k, state, cfgs, entries);
+            const oldSpd = state.spd[k];
+            if (Number.isFinite(oldSpd) && oldSpd > 0 && Math.abs(newSpd - oldSpd) > 1e-9 && state.av[k] !== undefined) {
+                state.av[k] = state.av[k] * oldSpd / newSpd;
+            }
+            state.spd[k] = newSpd;
+        });
+    }
+    function simAbilityLabel(key, ability) {
+        const def = CHARACTER_DEFS[key];
+        const ab = def && def.abilities && def.abilities[ability];
+        if (ab && ab.label) return ab.label;
+        const map = {
+            basic: 'Basic ATK',
+            skill: 'Skill',
+            ult: 'Ultimate',
+            memo: 'Memosprite Skill (Demiurge)',
+            assist: 'Assist Skill',
+            enhancedSkill: 'Enhanced Skill',
+            enhancedSkill1: 'Enhanced Skill I',
+            enhancedSkill2: 'Enhanced Skill II',
+            enhancedBasic: 'Enhanced Basic',
+            techStrike: 'Technique Attack',
+            techTopLoot: 'Technique — Top Loot Box'
+        };
+        return map[ability] || ability;
+    }
+    function simAnyAllyLowHp(state, entries) {
+        return entries.some(e => {
+            const k = e.def.key;
+            return state.maxHp[k] > 0 && state.hp[k] / state.maxHp[k] < 0.5;
+        });
+    }
+    function simHandlePunchline(state, entries) {
+        if (state.punchline >= 40 && entries.some(e => e.def.key === 'aeonaha') && !simHasBuff(state, 'ahaCritDmg')) {
+            simAddBuff(state, 'ahaCritDmg', { tickKey: 'aeonaha', turns: 3 });
+        }
+        if (state.punchline >= 10) {
+            entries.forEach(e => {
+                const k = e.def.key;
+                const st = lcStates[k];
+                if (st && st.lc === 'lingeringTear' && !simHasBuff(state, `lc:${k}:punch`)) {
+                    simAddBuff(state, `lc:${k}:punch`, { tickKey: k, turns: Infinity });
+                }
+            });
+        }
+    }
+    function simTriggerLcActions(state, entries, key, ability, spentSp, cfgs) {
+        const st = lcStates[key];
+        if (!st || !st.lc || st.lc === 'none' || st.lc === 'custom') return;
+        const lcKey = st.lc;
+        const elationAb = ability === 'elation' || ability === 'elationAllIn' || (key === 'yaoguang' && ability === 'skill');
+        const rules = {
+            elationBrimming: { target: { kinds: ['skill', 'elation', 'elationAllIn', 'ult'], turns: 2 } },
+            uponFirstEcho: { proc: { kinds: ['skill', 'elation', 'elationAllIn'], turns: Infinity } },
+            summerSurf: { uptrend: { elation: true, turns: Infinity } },
+            untilFlowers: { vuln: { elation: true, turns: 2 } },
+            colorsTomorrow: { vuln: { elation: true, turns: 3 } },
+            tomorrowTogether: { ult: { kinds: ['ult'], turns: 1 } },
+            mushy: { vuln: { elation: true, turns: 2 } }
+        };
+        const defRules = rules[lcKey] || {};
+        Object.keys(defRules).forEach(effId => {
+            const r = defRules[effId];
+            const trigger = r.proc || r;
+            const ok = (trigger.elation && elationAb) || (trigger.kinds && trigger.kinds.includes(ability));
+            if (ok) simAddBuff(state, `lc:${key}:${effId}`, { tickKey: key, turns: r.turns });
+        });
+        if (lcKey === 'colorsTomorrow' && elationAb) simGainEnergy(state, key, 10, cfgs);
+        if (!state.lcStacks[key]) state.lcStacks[key] = {};
+        if (lcKey === 'todaysLuck' && elationAb) {
+            const cur = state.lcStacks[key].stacks || 0;
+            if (cur < 2) state.lcStacks[key].stacks = cur + 1;
+        }
+        if (lcKey === 'dazzled' && spentSp > 0) {
+            const cur = state.lcStacks[key].spStacks || 0;
+            state.lcStacks[key].spStacks = Math.min(4, cur + spentSp);
+        }
+    }
+    function simBuildDynamicLc(state, entries, key, ability) {
+        const activeSet = new Set();
+        state.buffs.forEach(b => {
+            if (typeof b.id === 'string' && b.id.indexOf('lc:') === 0) {
+                const parts = b.id.split(':');
+                if (parts.length >= 3) activeSet.add(`${parts[1]}:${parts[2]}`);
+            }
+        });
+        if (simHasBuff(state, 'ahaInstant')) {
+            entries.forEach(e => {
+                const st = lcStates[e.def.key];
+                if (st && st.lc === 'sneering') activeSet.add(`${e.def.key}:aha`);
+            });
+        }
+        const stacks = {};
+        entries.forEach(e => {
+            const k = e.def.key;
+            const st = lcStates[k];
+            if (st && (st.lc === 'todaysLuck' || st.lc === 'dazzled')) {
+                stacks[k] = Object.assign({}, state.lcStacks[k] || {});
+            }
+        });
+        const elationAb = ability === 'elation' || ability === 'elationAllIn' || (key === 'yaoguang' && ability === 'skill');
+        return { activeSet, stacks, isElationSkill: elationAb };
+    }
+    function simSetPunchline(state, value, entries) {
+        state.punchline = Math.max(0, value);
+        simHandlePunchline(state, entries);
+    }
+    function simUpdateCerydra(state) {
+        if (state.resources.cerydra && state.resources.cerydra.charge >= 6) {
+            simAddBuff(state, 'cdPeerage', { tickKey: 'cerydra', turns: Infinity });
+        }
+    }
+    function simAddCyreneCharge(state, n) {
+        const r = state.resources.cyrene;
+        if (!r || r.ultUses >= 2) return;
+        r.charge += n;
+        if (r.charge >= SIM_CYRENE_CHARGE_NEEDED) {
+            r.charge -= SIM_CYRENE_CHARGE_NEEDED;
+            r.ultUses = 2;
+        }
+    }
+    function simPickOdeTarget(state, entries, lcCtx) {
+        const has = (k) => entries.some(e => e.def.key === k);
+        const targets = new Set(state.odeTargets);
+        const mainKey = lcCtx.mainKey;
+        if (mainKey && mainKey !== 'cyrene' && !targets.has(mainKey)) return mainKey;
+        const order = SIM_SUPPORT_PRIORITY.concat(entries.map(e => e.def.key));
+        for (const k of order) {
+            if (k === 'cyrene' || targets.has(k) || !has(k)) continue;
+            return k;
+        }
+        return null;
+    }
+
+    function simBuildTeamCfg(state, baseCfg, entries, cfgs, lcCtx) {
+        const has = (k) => entries.some(e => e.def.key === k);
+        const mainKey = lcCtx.mainKey;
+        const tc = Object.assign({}, baseCfg);
+        const on = (id, target) => simHasBuff(state, id, target);
+        tc.bangerStacks = state.banger;
+        tc.ahaPunchline = simHasBuff(state, 'ahaInstant') ? state.ahaInstantPunchline : state.punchline;
+        tc.currentPunchline = state.punchline;
+        tc.avFervor = state.fervor;
+        tc.ygUltResPen = on('ygUltResPen');
+        tc.ygSkillVuln = on('ygSkillVuln');
+        tc.ygZone = on('ygZone');
+        tc.greatBoon = has('yaoguang') && state.banger > 0;
+        tc.skillSp = state.spentSp > 0;
+        tc.sparxieA6 = has('sparxie');
+        tc.avCritDmg = on('avCritDmg');
+        tc.evVuln = on('evVuln');
+        tc.mcUlt = on('mcUlt', mainKey || undefined);
+        tc.mcSkillVuln = on('mcSkillVuln');
+        tc.ahaEmanator = on('ahaEmanator', mainKey || undefined) && mainKey !== 'aeonaha';
+        tc.ahaFaces = on('ahaFaces');
+        tc.ahaCritDmg = on('ahaCritDmg');
+        tc.hnSkill = on('hnSkill');
+        tc.cyZone = on('cyZone');
+        tc.cyOde = state.odeTargets.length > 0;
+        tc.dhBond = on('dhBond', mainKey || undefined);
+        tc.cdTalent = on('cdPeerage');
+        tc.hertaCritDmg = has('theherta');
+        tc.sparkleSkill = on('sparkleSkill', mainKey || undefined);
+        tc.sparkleUlt = on('sparkleUlt');
+        tc.sundaySkill = on('sundaySkill', mainKey || undefined);
+        tc.sundayUlt = on('sundayUlt', mainKey || undefined);
+        tc.sundayTechDmg = on('sundayTech', mainKey || undefined);
+        tc.hertaTechAtk = on('thTechAtk');
+        tc.hertaUltAtk = on('thUltAtk');
+        tc.huohuoUlt = on('huohuoUlt');
+        tc.huohuoE6 = state.buffs.some(b => b.id === 'huohuoE6');
+        return tc;
+    }
+
+    function simComputeEvent(ctxObj, key, ability, spentSp) {
+        const { entries, cfgs, enemy, lcCtx, baseTeamCfg, state } = ctxObj;
+        if (key === 'sparxie') cfgs.sparxie.engagement = state.engagement;
+        const savedSpent = state.spentSp;
+        state.spentSp = spentSp;
+        const tc = simBuildTeamCfg(state, baseTeamCfg, entries, cfgs, lcCtx);
+        const eventLcCtx = buildLcContext(entries, simBuildDynamicLc(state, entries, key, ability));
+        const techElationByKey = {};
+        entries.forEach(e => {
+            if (simHasBuff(state, 'mcTechElation', e.def.key)) techElationByKey[e.def.key] = 20;
+        });
+        const ctx = computeTeamContext(entries, cfgs, tc, enemy, eventLcCtx, {
+            odeTargets: state.odeTargets,
+            inAhaInstant: simHasBuff(state, 'ahaInstant'),
+            techElationByKey
+        });
+        state.spentSp = savedSpent;
+        const entry = entries.find(e => e.def.key === key);
+        return calculateCharacter(Object.assign({}, entry, { ability }), cfgs[key], ctx, enemy);
+    }
+
+    function simRecord(state, key, time, ability, label, result, source) {
+        const dmg = result && Number.isFinite(result.total) ? result.total : 0;
+        state.damageByChar[key] = (state.damageByChar[key] || 0) + dmg;
+        state.eventsByChar[key].push({
+            time: Math.round(time * 10) / 10,
+            ability,
+            label,
+            source: source || 'turn',
+            dmg,
+            noDamage: result ? !!result.breakdown.noDamage : true,
+            instances: result ? result.instances : [],
+            breakdown: result ? result.breakdown : null
+        });
+    }
+
+    function simChooseAction(key, state, cfg, entries, lcCtx) {
+        const sp = state.sp;
+        const mainKey = lcCtx.mainKey;
+        const basic = { ability: 'basic', spCost: 0, spGain: 1, energy: 20 };
+        const skill = (ab) => ({ ability: ab || 'skill', spCost: 1, spGain: 0, energy: 30 });
+        const enhancedBasic = { ability: 'enhancedBasic', spCost: 0, spGain: 0, energy: 20 };
+
+        if (simHasBuff(state, 'ahaInstant') && key !== 'yaoguang' && key !== 'pearl' && SIM_ELATION_ABILITY[key] && !state.ahaInstantUsed.has(key)) {
+            return { ability: SIM_ELATION_ABILITY[key], spCost: 0, spGain: 0, energy: 30, ahaInstant: true };
+        }
+
+        switch (key) {
+            case 'yaoguang':
+                return (!simHasBuff(state, 'ygSkillVuln') && sp >= 1) ? skill() : basic;
+            case 'silverwolf':
+                if (state.flags.silverwolf.godmodeTurns > 0) return enhancedBasic;
+                return sp >= 1 ? skill() : basic;
+            case 'sparxie':
+                if (state.engagement < 20 && sp >= 1) return skill('elation');
+                if (state.flags.sparxie.skillUsed) return enhancedBasic;
+                return basic;
+            case 'pearl':
+                if (simAnyAllyLowHp(state, entries) && sp >= 1) return skill('elation');
+                if (state.flags.pearl.deepLearningTurns > 0) return enhancedBasic;
+                return basic;
+            case 'aventurine':
+                return sp >= 1 ? skill() : basic;
+            case 'evanescia':
+                return sp >= 1 ? skill() : basic;
+            case 'elationmc':
+                return (sp >= 2) ? skill() : basic;
+            case 'aeonaha':
+                return (!simHasBuff(state, 'ahaEmanator', mainKey || undefined) && sp >= 1) ? skill() : basic;
+            case 'himekonova':
+                return (!simHasBuff(state, 'hnSkill') && sp >= 2) ? skill() : basic;
+            case 'cyrene':
+                if (!simHasBuff(state, 'cyZone') && sp >= 2) return skill();
+                if (state.flags.cyrene.ultUsed) return enhancedBasic;
+                return basic;
+            case 'danhengpt':
+                return (!simHasBuff(state, 'dhBond', mainKey || undefined) && sp >= 2) ? skill() : basic;
+            case 'cerydra':
+                return (!simHasBuff(state, 'cdPeerage') && sp >= 1) ? skill() : basic;
+            case 'phainon':
+                if (!state.transformed.phainon) {
+                    return sp >= 1 ? { ability: 'skill', spCost: 1, spGain: 0, energy: 0 } : { ability: 'basic', spCost: 0, spGain: 1, energy: 0 };
+                }
+                if ((state.resources.phainon.scourge || 0) >= 4) return { ability: 'enhancedSkill2', spCost: 0, spGain: 0, energy: 0 };
+                return { ability: 'enhancedBasic', spCost: 0, spGain: 0, energy: 0 };
+            case 'anaxa':
+                return sp >= 1 ? skill() : basic;
+            case 'theherta':
+                if (state.resources.theherta.interpretation >= 42) return { ability: 'enhancedSkill', spCost: 0, spGain: 0, energy: 20 };
+                return sp >= 1 ? skill() : basic;
+            case 'sparkle':
+                return (!simHasBuff(state, 'sparkleSkill', mainKey || undefined) && sp >= 2) ? skill() : basic;
+            case 'sunday':
+                return (!simHasBuff(state, 'sundaySkill', mainKey || undefined) && sp >= 2) ? skill() : basic;
+            case 'huohuo':
+                return (simAnyAllyLowHp(state, entries) && sp >= 2) ? skill() : basic;
+            default:
+                return sp >= 1 ? skill() : basic;
+        }
+    }
+
+    function simApplyActionEffects(key, choice, state, entries, cfgs, lcCtx) {
+        const ability = choice.ability;
+        const mainKey = lcCtx.mainKey;
+        const cfg = cfgs[key];
+        if (key === 'yaoguang' && ability === 'skill') {
+            simAddBuff(state, 'ygSkillVuln', { tickKey: 'yaoguang', turns: 2 });
+            simAddBuff(state, 'ygZone', { tickKey: 'yaoguang', turns: 2 });
+        } else if (key === 'silverwolf') {
+            if (ability === 'skill') simSetPunchline(state, state.punchline + 5, entries);
+        } else if (key === 'sparxie') {
+            if (ability === 'elation') {
+                state.engagement = Math.min(20, state.engagement + 4);
+                state.flags.sparxie.skillUsed = true;
+            }
+        } else if (key === 'aventurine') {
+            if (ability === 'skill') {
+                state.fervor = Math.min(cfg.eidolon >= 2 ? 50 : 30, state.fervor + 4);
+                simSetPunchline(state, state.punchline + 4, entries);
+            }
+        } else if (key === 'evanescia') {
+            if (ability === 'skill') {
+                state.banger = Math.min(9999, state.banger + 10);
+                simSetPunchline(state, state.punchline + 10, entries);
+            } else if (ability === 'elation') {
+                state.banger = Math.min(9999, state.banger + 5);
+            }
+        } else if (key === 'elationmc') {
+            if (ability === 'skill') state.banger = Math.min(9999, state.banger + 20);
+            else if (ability === 'elation' && cfg.eidolon >= 4) simAddBuff(state, 'mcSkillVuln', { tickKey: 'elationmc', turns: 2 });
+        } else if (key === 'aeonaha') {
+            if (ability === 'skill') simAddBuff(state, 'ahaEmanator', { tickKey: 'aeonaha', turns: Infinity, targetKey: mainKey || undefined });
+        } else if (key === 'himekonova') {
+            if (ability === 'skill') {
+                simAddBuff(state, 'hnSkill', { tickKey: 'himekonova', turns: 3 });
+                state.resources.himekonova.assistUses = 2;
+            }
+        } else if (key === 'cyrene') {
+            if (ability === 'skill' && !simHasBuff(state, 'cyZone')) simAddBuff(state, 'cyZone', { tickKey: 'cyrene', turns: 2 });
+        } else if (key === 'danhengpt') {
+            if (ability === 'skill' && mainKey && mainKey !== 'danhengpt') {
+                simAddBuff(state, 'dhBond', { tickKey: mainKey, turns: 3, targetKey: mainKey });
+            }
+        } else if (key === 'cerydra') {
+            if (ability === 'skill') {
+                state.resources.cerydra.charge += 3;
+                simUpdateCerydra(state);
+                // Vici trace: Skill gives +20 SPD to Cerydra and the Military Merit holder for 3 turns.
+                simAddBuff(state, 'cdVici', { tickKey: 'cerydra', turns: 3, targetKey: 'cerydra' });
+                if (mainKey && mainKey !== 'cerydra') {
+                    simAddBuff(state, 'cdVici', { tickKey: mainKey, turns: 3, targetKey: mainKey });
+                }
+            }
+        } else if (key === 'phainon') {
+            if (ability === 'skill') state.resources.phainon.coreflame += 2;
+            else if (ability === 'basic') state.resources.phainon.coreflame += 1;
+            else if (ability === 'enhancedBasic') state.resources.phainon.scourge = (state.resources.phainon.scourge || 0) + 2;
+            else if (ability === 'enhancedSkill1') state.resources.phainon.scourge = (state.resources.phainon.scourge || 0) + 1;
+            else if (ability === 'enhancedSkill2') state.resources.phainon.scourge = Math.max(0, (state.resources.phainon.scourge || 0) - 4);
+        } else if (key === 'theherta') {
+            if (ability === 'skill') state.resources.theherta.interpretation += 25;
+            else if (ability === 'basic') state.resources.theherta.interpretation += 5;
+            else if (ability === 'enhancedSkill') state.resources.theherta.interpretation = Math.max(0, state.resources.theherta.interpretation - 42);
+        } else if (key === 'sparkle') {
+            if (ability === 'skill' && mainKey && mainKey !== 'sparkle') {
+                simAddBuff(state, 'sparkleSkill', { tickKey: mainKey, turns: 2, targetKey: mainKey });
+                if (state.av[mainKey] !== undefined) state.av[mainKey] = Math.max(0, state.av[mainKey] * 0.5);
+            }
+        } else if (key === 'sunday') {
+            if (ability === 'skill' && mainKey && mainKey !== 'sunday') {
+                simAddBuff(state, 'sundaySkill', { tickKey: mainKey, turns: 2, targetKey: mainKey });
+                if (state.av[mainKey] !== undefined) state.av[mainKey] = 0;
+                // Technique The Glorious Mysteries: first ability on an ally gives that ally +50% DMG for 2 turns.
+                if (state.flags.sunday && state.flags.sunday.techReady) {
+                    state.flags.sunday.techReady = false;
+                    simAddBuff(state, 'sundayTech', { tickKey: mainKey, turns: 2, targetKey: mainKey });
+                }
+            }
+        } else if (key === 'huohuo') {
+            if (ability === 'skill') {
+                simAddBuff(state, 'divineProvision', { tickKey: 'huohuo', turns: 3 });
+                let lowestKey = null;
+                let lowRatio = Infinity;
+                entries.forEach(e => {
+                    const k = e.def.key;
+                    const r = state.hp[k] / state.maxHp[k];
+                    if (r < lowRatio) { lowRatio = r; lowestKey = k; }
+                });
+                if (lowestKey) state.hp[lowestKey] = Math.min(state.maxHp[lowestKey], state.hp[lowestKey] + state.maxHp[lowestKey] * 0.6);
+            }
+        }
+    }
+
+    function simTriggerAssist(key, result, ctxObj) {
+        const { state, entries, cfgs, lcCtx } = ctxObj;
+        if (key === 'himekonova') return;
+        if (!state.resources.himekonova || state.resources.himekonova.assistUses <= 0) return;
+        if (!entries.some(e => e.def.key === 'himekonova')) return;
+        if (!result || result.breakdown.noDamage || !result.instances || result.instances.length === 0) return;
+        state.resources.himekonova.assistUses -= 1;
+        const ares = simComputeEvent(ctxObj, 'himekonova', 'assist', 0);
+        simRecord(state, 'himekonova', state.time, 'assist', simAbilityLabel('himekonova', 'assist'), ares, 'follow-up');
+    }
+
+    function simEnemyTurn(state, entries, cfgs) {
+        const has = (k) => entries.some(e => e.def.key === k);
+        let targetKey = null;
+        let lowRatio = Infinity;
+        entries.forEach(e => {
+            const k = e.def.key;
+            const r = state.hp[k] / state.maxHp[k];
+            if (r < lowRatio) { lowRatio = r; targetKey = k; }
+        });
+        if (targetKey) {
+            const dmg = Math.max(1, state.maxHp[targetKey] * SIM_ENEMY_ATK_RATIO);
+            state.hp[targetKey] = Math.max(1, state.hp[targetKey] - dmg);
+            if (state.maxEnergy[targetKey] > 0) {
+                simGainEnergy(state, targetKey, 5, cfgs);
+            }
+        }
+        if (has('aventurine')) simAddBuff(state, 'avCritDmg', { tickKey: 'aventurine', turns: 3 });
+        if (has('evanescia')) simAddBuff(state, 'evVuln', { tickKey: 'evanescia', turns: 3 });
+        state.enemyActions = (state.enemyActions || 0) + 1;
+    }
+
+    function simFireUlt(key, ctxObj) {
+        const { state, entries, cfgs, lcCtx } = ctxObj;
+        const mainKey = lcCtx.mainKey;
+        const cfg = cfgs[key];
+        let restoreEvanesciaE6Energy = false;
+        switch (key) {
+            case 'yaoguang':
+                simAddBuff(state, 'ygUltResPen', { tickKey: 'yaoguang', turns: 3 });
+                simAddBuff(state, 'ahaInstant', { tickKey: 'yaoguang', turns: 1 });
+                state.ahaInstantPunchline = cfg.eidolon >= 1 ? 40 : 20;
+                state.ahaInstantUsed.clear();
+                break;
+            case 'silverwolf':
+                state.flags.silverwolf.godmodeTurns = 3;
+                break;
+            case 'pearl':
+                state.flags.pearl.deepLearningTurns = Math.max(state.flags.pearl.deepLearningTurns || 0, 3);
+                break;
+            case 'aventurine':
+                simAddBuff(state, 'avSpd', { tickKey: 'aventurine', turns: 4, targetKey: 'aventurine' });
+                state.fervor += 8;
+                simSetPunchline(state, state.punchline + 6, entries);
+                break;
+            case 'evanescia':
+                if (cfg.eidolon >= 6 && !state.flags.evanescia.e6Used) {
+                    state.flags.evanescia.e6Used = true;
+                    restoreEvanesciaE6Energy = true;
+                }
+                break;
+            case 'elationmc':
+                simAddBuff(state, 'mcUlt', { tickKey: mainKey || 'elationmc', turns: 3, targetKey: mainKey || undefined });
+                simSetPunchline(state, state.punchline + 5, entries);
+                break;
+            case 'aeonaha':
+                simAddBuff(state, 'ahaFaces', { tickKey: 'aeonaha', turns: 3 });
+                break;
+            case 'himekonova':
+                state.resources.himekonova.assistUses = 2;
+                break;
+            case 'cerydra':
+                state.resources.cerydra.charge += 2;
+                simUpdateCerydra(state);
+                break;
+            case 'sparkle':
+                state.sp = Math.min(state.maxSp, state.sp + 6 + (cfg.eidolon >= 4 ? 1 : 0));
+                simAddBuff(state, 'sparkleUlt', { tickKey: 'sparkle', turns: 3 });
+                break;
+            case 'sunday':
+                simAddBuff(state, 'sundayUlt', { tickKey: mainKey || 'sunday', turns: 3, targetKey: mainKey || undefined });
+                if (mainKey && mainKey !== 'sunday') {
+                    if (state.maxEnergy[mainKey] > 0) {
+                        simGainEnergy(state, mainKey, Math.max(40, 0.2 * state.maxEnergy[mainKey]), cfgs);
+                    }
+                    if (state.flags.sunday && state.flags.sunday.techReady) {
+                        state.flags.sunday.techReady = false;
+                        simAddBuff(state, 'sundayTech', { tickKey: mainKey, turns: 2, targetKey: mainKey });
+                    }
+                }
+                break;
+            case 'huohuo':
+                simAddBuff(state, 'huohuoUlt', { tickKey: 'huohuo', turns: 2 });
+                entries.forEach(e => {
+                    const k = e.def.key;
+                    if (k !== 'huohuo' && state.maxEnergy[k] > 0) {
+                        simGainEnergy(state, k, 0.2 * state.maxEnergy[k], cfgs);
+                    }
+                });
+                if (cfg.eidolon >= 6) {
+                    entries.forEach(e => simAddBuff(state, 'huohuoE6', { tickKey: e.def.key, turns: 2, targetKey: e.def.key }));
+                }
+                break;
+            default:
+                break;
+        }
+        simTriggerLcActions(state, entries, key, 'ult', 0, cfgs);
+        const res = simComputeEvent(ctxObj, key, 'ult', 0);
+        simRecord(state, key, state.time, 'ult', simAbilityLabel(key, 'ult'), res, 'ultimate');
+        if (key === 'theherta') simAddBuff(state, 'thUltAtk', { tickKey: 'theherta', turns: 3 });
+        state.energy[key] = Math.min(state.maxEnergy[key], 5);
+        if (restoreEvanesciaE6Energy) simGainEnergy(state, key, 120, cfgs);
+    }
+
+    function simFireCyreneUlt(ctxObj) {
+        const { state, entries, lcCtx } = ctxObj;
+        const r = state.resources.cyrene;
+        if (!r || r.ultUses <= 0) return;
+        r.ultUses -= 1;
+        const target = simPickOdeTarget(state, entries, lcCtx);
+        if (target) simAddBuff(state, 'cyOde', { tickKey: target, turns: 2, targetKey: target });
+        simSyncState(state);
+        if (!r.ultUsed) {
+            r.ultUsed = true;
+            state.flags.cyrene.ultUsed = true;
+            simAddBuff(state, 'cyZone', { tickKey: 'cyrene', turns: Infinity });
+            if (state.av.__demiurge === undefined) state.av.__demiurge = 30;
+            entries.forEach(e => {
+                const k = e.def.key;
+                if (k !== 'cyrene' && state.maxEnergy[k] > 0) state.energy[k] = state.maxEnergy[k];
+            });
+        }
+        const res = simComputeEvent(ctxObj, 'cyrene', 'ult', 0);
+        simRecord(state, 'cyrene', state.time, 'ult', 'Ultimate — Ode to All Lives', res, 'ultimate');
+    }
+
+    function simFirePhainonUlt(ctxObj) {
+        const { state } = ctxObj;
+        state.transformed.phainon = true;
+        state.resources.phainon.coreflame = 0;
+        const res = simComputeEvent(ctxObj, 'phainon', 'ult', 0);
+        simRecord(state, 'phainon', state.time, 'ult', simAbilityLabel('phainon', 'ult'), res, 'ultimate');
+    }
+
+    function simProcessUltimates(ctxObj) {
+        const { state, entries } = ctxObj;
+        let guard = 0;
+        while (guard++ < 30) {
+            let fired = false;
+            for (const e of entries) {
+                const key = e.def.key;
+                const maxEn = state.maxEnergy[key];
+                if (maxEn > 0 && state.energy[key] >= maxEn - 1e-6) {
+                    simFireUlt(key, ctxObj);
+                    fired = true;
+                    break;
+                }
+                if (key === 'cyrene' && state.resources.cyrene && state.resources.cyrene.ultUses > 0) {
+                    simFireCyreneUlt(ctxObj);
+                    fired = true;
+                    break;
+                }
+                if (key === 'phainon' && !state.transformed.phainon && state.resources.phainon.coreflame >= SIM_PHAINON_COREFLAME_NEEDED) {
+                    simFirePhainonUlt(ctxObj);
+                    fired = true;
+                    break;
+                }
+            }
+            if (!fired) break;
+        }
+    }
+
+    function simRunAhaInstant(ctxObj, punchline, source) {
+        const { state, entries, cfgs } = ctxObj;
+        state.ahaInstantPunchline = punchline;
+        state.ahaInstantUsed.clear();
+        simAddBuff(state, 'ahaInstant', { tickKey: 'aeonaha', turns: Infinity });
+        entries.forEach(e => {
+            const k = e.def.key;
+            const ab = SIM_ELATION_ABILITY[k];
+            if (!ab) return;
+            const res = simComputeEvent(ctxObj, k, ab, 0);
+            simRecord(state, k, state.time, ab, simAbilityLabel(k, ab), res, source || 'Aha Instant');
+            if (state.maxEnergy[k] > 0) {
+                simGainEnergy(state, k, 30, cfgs);
+            }
+        });
+        state.buffs = state.buffs.filter(b => b.id !== 'ahaInstant');
+        simSyncState(state, true);
+    }
+
+    function simApplyTechniques(ctxObj) {
+        const { state, entries, cfgs, lcCtx } = ctxObj;
+        const mainKey = lcCtx.mainKey;
+        const has = (k) => entries.some(e => e.def.key === k);
+        const techNotes = [];
+        let dimensionOwner = null;
+        const addEnergy = (k, n) => {
+            simGainEnergy(state, k, n, cfgs);
+        };
+        const castForLog = (key, ability, label) => {
+            addEnergy(key, 30);
+            const res = simComputeEvent(ctxObj, key, ability, 0);
+            simRecord(state, key, 0, ability, label, res, 'Technique');
+        };
+        entries.forEach(e => {
+            const key = e.def.key;
+            const isDimension = key === 'cyrene' || key === 'aeonaha';
+            if (isDimension) {
+                if (dimensionOwner) {
+                    techNotes.push(`${e.def.displayName}: Dimension Technique skipped (${dimensionOwner} already uses a Dimension effect).`);
+                    return;
+                }
+                dimensionOwner = e.def.displayName;
+            }
+            switch (key) {
+                case 'yaoguang':
+                    simApplyActionEffects('yaoguang', { ability: 'skill' }, state, entries, cfgs, lcCtx);
+                    simTriggerLcActions(state, entries, 'yaoguang', 'skill', 0, cfgs);
+                    castForLog('yaoguang', 'skill', 'Technique — Untethered Glimmer Sails Far (auto Skill)');
+                    techNotes.push('Yao Guang Technique: automatically triggers her Skill once at battle start (no SP cost).');
+                    break;
+                case 'silverwolf': {
+                    const res = simComputeEvent(ctxObj, 'silverwolf', 'techTopLoot', 0);
+                    simRecord(state, 'silverwolf', 0, 'techTopLoot', 'Technique — This? Absolute Meta! (Top Loot Box, 99 Certified Banger)', res, 'Technique');
+                    techNotes.push('Silver Wolf LV.999 Technique: 1 Top Loot Box at wave start with a fixed 99 Certified Banger.');
+                    break;
+                }
+                case 'sparxie':
+                    state.sp = Math.min(state.maxSp, state.sp + 2);
+                    simTriggerLcActions(state, entries, 'sparxie', 'techStrike', 0, cfgs);
+                    {
+                        const res = simComputeEvent(ctxObj, 'sparxie', 'techStrike', 0);
+                        simRecord(state, 'sparxie', 0, 'techStrike', 'Technique — Content Monetization (50% ATK)', res, 'Technique');
+                    }
+                    techNotes.push('Sparxie Technique: entering combat deals 50% ATK Fire DMG and recovers 2 SP.');
+                    break;
+                case 'pearl':
+                    state.banger = Math.min(9999, state.banger + 20);
+                    techNotes.push('Pearl Technique: gains 20 Certified Banger and applies Deep Learning (2 turns) at battle start.');
+                    break;
+                case 'aventurine':
+                    state.fervor = Math.min(cfgs.aventurine.eidolon >= 2 ? 50 : 30, state.fervor + 2);
+                    state.banger = Math.min(9999, state.banger + 20);
+                    simTriggerLcActions(state, entries, 'aventurine', 'techStrike', 0, cfgs);
+                    {
+                        const res = simComputeEvent(ctxObj, 'aventurine', 'techStrike', 0);
+                        simRecord(state, 'aventurine', 0, 'techStrike', 'Technique — Make Waves in Still Waters (100% ATK)', res, 'Technique');
+                    }
+                    techNotes.push('Aventurine • Waveflair Technique: entering combat deals 100% ATK DMG and grants 2 Fervor + 20 Certified Banger.');
+                    break;
+                case 'evanescia':
+                    state.banger = Math.min(9999, state.banger + 20);
+                    simTriggerLcActions(state, entries, 'evanescia', 'techStrike', 0, cfgs);
+                    {
+                        const res = simComputeEvent(ctxObj, 'evanescia', 'techStrike', 0);
+                        simRecord(state, 'evanescia', 0, 'techStrike', 'Technique — Petalfall: Floral Reminiscence (100% ATK)', res, 'Technique');
+                    }
+                    techNotes.push('Evanescia Technique: entering combat deals 100% ATK DMG and grants 20 Certified Banger.');
+                    break;
+                case 'elationmc':
+                    entries.forEach(x => simAddBuff(state, 'mcTechElation', { tickKey: x.def.key, turns: 3, targetKey: x.def.key }));
+                    techNotes.push('Elation Trailblazer Technique: Irrepressible Laughter (+20% Elation to all allies for 3 turns; high-chance roll assumed).');
+                    break;
+                case 'aeonaha':
+                    simRunAhaInstant(ctxObj, 20, 'Technique');
+                    state.banger = Math.max(state.banger, 20);
+                    techNotes.push('Aeon ★ Aha Technique: immediate Aha Instant with a fixed 20 Punchline (Punchline is not consumed); Dimension effect used.');
+                    break;
+                case 'himekonova':
+                    simApplyActionEffects('himekonova', { ability: 'skill' }, state, entries, cfgs, lcCtx);
+                    castForLog('himekonova', 'skill', 'Technique — Starcharter Cruise (auto Skill)');
+                    techNotes.push('Himeko • Nova Technique: automatically uses Skill once at battle start (no SP cost).');
+                    break;
+                case 'cyrene':
+                    simApplyActionEffects('cyrene', { ability: 'skill' }, state, entries, cfgs, lcCtx);
+                    techNotes.push('Cyrene Technique: deploys her Skill\'s Zone at battle start (Dimension effect used).');
+                    break;
+                case 'danhengpt':
+                    simApplyActionEffects('danhengpt', { ability: 'skill' }, state, entries, cfgs, lcCtx);
+                    castForLog('danhengpt', 'skill', 'Technique — Earthrend (auto Skill on Bondmate)');
+                    techNotes.push('Dan Heng • Permansor Terrae Technique: automatically uses Skill once on the Main Character at battle start (no SP cost).');
+                    break;
+                case 'cerydra':
+                    simApplyActionEffects('cerydra', { ability: 'skill' }, state, entries, cfgs, lcCtx);
+                    castForLog('cerydra', 'skill', 'Technique — First-Move Advantage (auto Skill)');
+                    techNotes.push('Cerydra Technique: automatically uses Skill once on the Main Character at battle start (no SP cost) and grants Vici (+20 SPD).');
+                    break;
+                case 'phainon':
+                    entries.forEach(x => {
+                        if (x.def.key !== 'phainon') addEnergy(x.def.key, 25);
+                    });
+                    state.sp = Math.min(state.maxSp, state.sp + 1);
+                    state.resources.phainon.scourge = (state.resources.phainon.scourge || 0) + 2;
+                    simTriggerLcActions(state, entries, 'phainon', 'techStrike', 0, cfgs);
+                    {
+                        const res = simComputeEvent(ctxObj, 'phainon', 'techStrike', 0);
+                        simRecord(state, 'phainon', 0, 'techStrike', 'Technique — Beginning of the End (200% ATK)', res, 'Technique');
+                    }
+                    techNotes.push('Phainon Technique: restores 25 Energy to allies, grants 2 Scourge + 1 SP, and deals 200% ATK DMG at battle start.');
+                    break;
+                case 'anaxa':
+                    techNotes.push('Anaxa Technique: implants 1 Weakness for 3 turns (no effect on this Elation damage calculation).');
+                    break;
+                case 'theherta':
+                    simAddBuff(state, 'thTechAtk', { tickKey: 'theherta', turns: 2 });
+                    techNotes.push('The Herta Technique: +60% ATK for 2 turns at battle start.');
+                    break;
+                case 'sparkle':
+                    state.sp = Math.min(state.maxSp, state.sp + 3);
+                    addEnergy('sparkle', 20);
+                    techNotes.push('Sparkle Technique: recovers 3 SP and gives Sparkle 20 Energy at battle start.');
+                    break;
+                case 'sunday':
+                    state.flags.sunday.techReady = true;
+                    techNotes.push('Sunday Technique: his first ability on an ally grants that ally +50% DMG for 2 turns.');
+                    break;
+                case 'huohuo':
+                    techNotes.push('Huohuo Technique: reduces enemy ATK by 25% for 2 turns (no effect on ally damage).');
+                    break;
+                default:
+                    break;
+            }
+        });
+        state.techNotes = techNotes;
+    }
+
+    function simCharacterTurn(key, ctxObj) {
+        const { state, cfgs, entries, lcCtx } = ctxObj;
+        simTickBuffsStart(state, key);
+        const choice = simChooseAction(key, state, cfgs[key], entries, lcCtx);
+        let spentSp = 0;
+        if (choice.spCost) {
+            if (state.sp >= 1) { state.sp -= 1; spentSp = 1; }
+            else {
+                choice.ability = 'basic';
+                choice.spCost = 0;
+                choice.spGain = 1;
+                choice.energy = 20;
+                choice.ahaInstant = false;
+            }
+        }
+        if (choice.spGain) state.sp = Math.min(state.maxSp, state.sp + choice.spGain);
+        simApplyActionEffects(key, choice, state, entries, cfgs, lcCtx);
+        simTriggerLcActions(state, entries, key, choice.ability, spentSp, cfgs);
+        if (state.maxEnergy[key] > 0) {
+            simGainEnergy(state, key, choice.energy || 0, cfgs);
+        }
+        const result = simComputeEvent(ctxObj, key, choice.ability, spentSp);
+        simRecord(state, key, state.time, choice.ability, simAbilityLabel(key, choice.ability), result, choice.ahaInstant ? 'Aha Instant' : 'turn');
+        if (choice.ahaInstant) state.ahaInstantUsed.add(key);
+        simTriggerAssist(key, result, ctxObj);
+        simAddCyreneCharge(state, 2);
+        simHandlePunchline(state, entries);
+        if (key === 'silverwolf' && state.flags.silverwolf.godmodeTurns > 0) state.flags.silverwolf.godmodeTurns -= 1;
+        if (key === 'pearl' && state.flags.pearl.deepLearningTurns > 0) state.flags.pearl.deepLearningTurns -= 1;
+        simRemoveExpiredBuffs(state);
+    }
+
+    function simulateCycle(entries, cfgs, enemy, lcCtx, baseTeamCfg) {
+        const has = (k) => entries.some(e => e.def.key === k);
+        const mainKey = lcCtx.mainKey;
+        let maxSp = 5;
+        if (has('sparkle')) maxSp += 2; // Talent: Red Herring (+2 max Skill Points)
+        if (has('sparkle') && cfgs.sparkle.eidolon >= 4) maxSp += 1;
+        const elationCount = entries.filter(e => e.def && !e.def.nonElation).length;
+        entries.forEach(e => {
+            const st = lcStates[e.def.key];
+            if (st && st.lc === 'dazzled') maxSp += Math.min(elationCount, 3);
+        });
+        const state = {
+            time: 0,
+            sp: SIM_START_SP,
+            maxSp,
+            banger: 0,
+            punchline: 0,
+            ahaInstantPunchline: 0,
+            ahaInstantUsed: new Set(),
+            buffs: [],
+            odeTargets: [],
+            engagement: has('sparxie') ? (cfgs.sparxie.engagement || 0) : 0,
+            fervor: has('aventurine') ? (baseTeamCfg.avFervor || 0) : 0,
+            energy: {},
+            maxEnergy: {},
+            hp: {},
+            maxHp: {},
+            av: {},
+            spd: {},
+            transformed: {},
+            techNotes: [],
+            flags: {
+                silverwolf: { godmodeTurns: 0 },
+                pearl: { deepLearningTurns: 2 },
+                sparxie: { skillUsed: false },
+                cyrene: { ultUsed: false },
+                evanescia: { e6Used: false },
+                sunday: { techReady: false }
+            },
+            resources: {
+                cyrene: { charge: 4, ultUses: 0, ultUsed: false },
+                cerydra: { charge: 3 },
+                phainon: { coreflame: 2, scourge: 0 },
+                theherta: { interpretation: 20 },
+                himekonova: { assistUses: 2 }
+            },
+            damageByChar: {},
+            eventsByChar: {},
+            lcStacks: {},
+            enemyActions: 0
+        };
+        entries.forEach(e => {
+            const key = e.def.key;
+            const cfg = cfgs[key];
+            const maxEn = MAX_ENERGY[key] !== undefined ? MAX_ENERGY[key] : (e.def.maxEnergy || 120);
+            state.maxEnergy[key] = maxEn;
+            let en = maxEn > 0 ? Math.floor(maxEn * 0.5) : 0;
+            state.energy[key] = Math.min(maxEn, en);
+            if (key === 'sunday') simGainEnergy(state, key, 25, cfgs);
+            if (key === 'huohuo') simGainEnergy(state, key, 30, cfgs);
+            const maxHp = (cfg.hp && cfg.hp > 0) ? cfg.hp : (e.def.baseStats.hp || SIM_BASE_HP);
+            state.maxHp[key] = maxHp;
+            state.hp[key] = maxHp;
+            const baseSpd = cfg.spd || 100;
+            let av = 10000 / baseSpd;
+            if (key === 'danhengpt') av *= 0.6;
+            if (key === 'aeonaha') av *= 0.7;
+            state.av[key] = av;
+            state.spd[key] = baseSpd;
+            state.transformed[key] = false;
+            state.damageByChar[key] = 0;
+            state.eventsByChar[key] = [];
+            state.lcStacks[key] = {};
+            const lcSt = lcStates[key];
+            if (lcSt && lcSt.lc === 'whenSee') {
+                simAddBuff(state, `lc:${key}:fortune`, { tickKey: key, turns: 3 });
+                simGainEnergy(state, key, 15, cfgs);
+            }
+            if (lcSt && lcSt.lc === 'worldEnd' && has('aeonaha')) simAddBuff(state, `lc:${key}:aha`, { tickKey: key, turns: Infinity });
+            if (lcSt && lcSt.lc === 'lingeringTear' && state.punchline >= 10) simAddBuff(state, `lc:${key}:punch`, { tickKey: key, turns: Infinity });
+            // Huohuo A2 battle-start: Divine Provision for 2 turns (E1 gives all allies +12% SPD while active).
+            if (key === 'huohuo') simAddBuff(state, 'divineProvision', { tickKey: 'huohuo', turns: 2 });
+        });
+        state.av.__enemy = 10000 / SIM_ENEMY_SPD;
+        const ctxObj = { state, entries, cfgs, enemy, lcCtx, baseTeamCfg };
+        simApplyTechniques(ctxObj);
+        simSyncSpeeds(state, entries, cfgs);
+        simHandlePunchline(state, entries);
+        simProcessUltimates(ctxObj);
+        let guard = 0;
+        while (guard++ < 500) {
+            simSyncSpeeds(state, entries, cfgs);
+            let nextKey = null;
+            let minAv = Infinity;
+            Object.keys(state.av).forEach(k => {
+                const v = state.av[k];
+                if (Number.isFinite(v) && v < minAv - 1e-9) { minAv = v; nextKey = k; }
+            });
+            if (!nextKey) break;
+            const step = Math.max(0, minAv);
+            const t = state.time + step;
+            if (t > SIM_DURATION + 1e-9) break;
+            state.time = t;
+            Object.keys(state.av).forEach(k => { state.av[k] = Math.max(0, state.av[k] - step); });
+            if (nextKey === '__enemy') {
+                simTickBuffsStart(state, '__enemy');
+                simEnemyTurn(state, entries, cfgs);
+                simRemoveExpiredBuffs(state);
+                state.av.__enemy = 10000 / SIM_ENEMY_SPD;
+                simProcessUltimates(ctxObj);
+            } else if (nextKey === '__demiurge') {
+                const res = simComputeEvent(ctxObj, 'cyrene', 'memo', 0);
+                simRecord(state, 'cyrene', state.time, 'memo', simAbilityLabel('cyrene', 'memo'), res, 'memosprite');
+                state.av.__demiurge = 10000 / 160;
+            } else {
+                const key = nextKey;
+                simCharacterTurn(key, ctxObj);
+                const newSpd = Math.max(1, simEffectiveSpd(key, state, cfgs, entries));
+                state.spd[key] = newSpd;
+                state.av[key] = 10000 / newSpd;
+                simProcessUltimates(ctxObj);
+            }
+        }
+        const perChar = entries.map(e => {
+            const key = e.def.key;
+            return {
+                key,
+                name: e.name,
+                defName: e.def.displayName,
+                total: state.damageByChar[key] || 0,
+                events: state.eventsByChar[key] || [],
+                cfg: cfgs[key],
+                def: e.def
+            };
+        });
+        const teamTotal = perChar.reduce((s, p) => s + p.total, 0);
+        const totalActions = perChar.reduce((s, p) => s + p.events.filter(ev => ev.source === 'turn' || ev.source === 'Aha Instant').length, 0);
+        const simNotes = [
+            'Cycle window: Cycle 0 = 0–150 AV from battle start (in HSR the first cycle is 150 AV; later cycles are 100 AV). Action AV = 10000 / SPD; actions with AV ≤ 150 are counted.',
+            'Enemy RES uses the shared Base RES input for all damage types; RES PEN subtracts from it, and negative RES increases the RES multiplier at half strength.',
+            'SPD changes (buffs or debuffs) rescale the remaining action value by old SPD / new SPD, so turn order follows the game.',
+            'Start: 3 SP (max 5, plus Sparkle Talent +2 and E4 +1, and Dazzled by a Flowery World), 50% Max Energy, and battle-start traces (Sunday +25 Energy, Huohuo +30 Energy and Divine Provision, DHPT 40% action advance, Aeon ★ Aha 30% action advance). Energy gains use each character\'s Energy Regen Rate (100% default; enter the effective total). When She Decided to See applies its conditional rate and 15 Energy start restore; Colors for Tomorrow restores 10 Energy after Elation Skills.',
+            'Starting resources: Pearl starts with Deep Learning (2 turns), Cyrene with 4 Recollection, Cerydra with 3 Charge, Phainon with 2 Coreflame, The Herta with 20 Interpretation. Certified Banger and Punchline start at 0.',
+            'Techniques start active for every character. Dimension Techniques (Cyrene and Aeon ★ Aha): only the first one in team order applies. Applied: ' + ((state.techNotes || []).join(' ') || 'none.'),
+            'Enemy: SPD ' + SIM_ENEMY_SPD + ' (acts at 50, 100 and 150 AV), attacks the lowest-HP ally for 10% of that ally\'s Max HP, and gives the attacked ally +5 Energy (multiplied by their Energy Regeneration Rate). Enemy debuffs tick on the enemy\'s turn.',
+            'Ultimate: no AV cost, fires immediately at full Energy (or full unique resource), restores 5 Energy. Sparkle Ultimate restores 6 SP.',
+            'Buff durations: team buffs owned by a character tick on that character\'s turn; single-target ally buffs tick on the target\'s turn. Buffs with no turn limit stay until the state ends (for example Phainon\'s Khaslana state and Cyrene\'s permanent Zone after her first Ultimate).',
+            'Single-target buffs target the Main Character unless Cyrene has a second Ode target (then it goes to the next support ally).'
+        ];
+        return {
+            duration: SIM_DURATION,
+            perChar,
+            teamTotal,
+            totalActions,
+            spLeft: state.sp,
+            maxSp: state.maxSp,
+            bangerLeft: state.banger,
+            punchlineLeft: state.punchline,
+            enemyActions: state.enemyActions,
+            notes: simNotes,
+            mainKey
         };
     }
 
@@ -1861,7 +3296,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const entries = team.map((slot, i) => {
             const char = slot.rosterIdx >= 0 ? roster[slot.rosterIdx] : null;
             const def = char ? matchCharacterDef(char) : null;
-            const ability = def && !def.abilities[slot.ability] ? Object.keys(def.abilities)[0] : slot.ability;
+            const abilities = (def && def.abilities) ? def.abilities : { basic: {}, skill: {}, ult: {} };
+            const ability = abilities[slot.ability] ? slot.ability : Object.keys(abilities)[0];
             return {
                 slot: i,
                 char,
@@ -1893,110 +3329,134 @@ document.addEventListener('DOMContentLoaded', () => {
         const cfgs = {};
         entries.forEach(e => { cfgs[e.def.key] = getCharSettings(e.def.key); });
         const lcCtx = buildLcContext(entries);
-        const ctx = computeTeamContext(entries, cfgs, teamCfg, enemy, lcCtx);
+        const sim = simulateCycle(entries, cfgs, enemy, lcCtx, teamCfg);
 
-        const results = [];
         entries.forEach(entry => {
-            const cfg = cfgs[entry.def.key];
-            const result = calculateCharacter(entry, cfg, ctx, enemy);
-            results.push(result);
+            const r = sim.perChar.find(p => p.key === entry.def.key);
             const slotDmg = $(`slotDamage${entry.slot}`);
-            if (slotDmg) {
-                if (result.breakdown.noDamage) {
-                    slotDmg.innerHTML = `<div class="slot-dmg-value">—</div><div class="slot-dmg-label">No DMG</div>`;
-                } else {
-                    slotDmg.innerHTML = `<div class="slot-dmg-value">${fmtInt(result.total)}</div><div class="slot-dmg-label">Avg. DMG</div>`;
-                }
+            if (slotDmg && r) {
+                slotDmg.innerHTML = `<div class="slot-dmg-value">${fmtInt(r.total)}</div><div class="slot-dmg-label">DMG / Cycle 0 (150 AV)</div>`;
             }
         });
 
-        renderResults(results, ctx);
+        renderResults(sim);
         hasCalculated = true;
     }
 
-    function renderResults(results, ctx) {
+    function renderResults(sim) {
         resultsSection.classList.remove('hidden');
-
         const chips = [];
-        results.forEach(r => {
-            chips.push(`<div class="calc-chip"><span>${escapeHtml(r.charName)} Elation</span><strong>${fmtPct(r.breakdown.elation)}%</strong></div>`);
-        });
-        if (ctx.hasYg && ctx.ygZoneBuff > 0) {
-            chips.push(`<div class="calc-chip"><span>Skill Zone Team Buff</span><strong>+${fmtPct(ctx.ygZoneBuff)}% Elation</strong></div>`);
-        }
-        const mainRes = results.find(r => r.key === ctx.lcCtx.mainKey);
-        if (mainRes) {
-            chips.push(`<div class="calc-chip"><span>Main Character</span><strong>${escapeHtml(mainRes.charName)}</strong></div>`);
-        }
-        if (ctx.lcCtx.hasSingleTarget && !ctx.lcCtx.mainKey) {
-            chips.push(`<div class="calc-chip calc-chip-warn"><span>Single-target Light Cone buffs</span><strong>No Main Character set</strong></div>`);
-        }
+        chips.push(`<div class="calc-chip"><span>Total Team DMG / Cycle 0 (150 AV)</span><strong>${fmtInt(sim.teamTotal)}</strong></div>`);
+        chips.push(`<div class="calc-chip"><span>Actions in Cycle</span><strong>${sim.totalActions}</strong></div>`);
+        chips.push(`<div class="calc-chip"><span>SP Left</span><strong>${sim.spLeft} / ${sim.maxSp}</strong></div>`);
+        chips.push(`<div class="calc-chip"><span>Certified Banger</span><strong>${fmtPct(sim.bangerLeft)}</strong></div>`);
+        chips.push(`<div class="calc-chip"><span>Punchline</span><strong>${fmtPct(sim.punchlineLeft)}</strong></div>`);
+        chips.push(`<div class="calc-chip"><span>Enemy Attacks</span><strong>${sim.enemyActions}</strong></div>`);
+        const mainP = sim.perChar.find(p => p.key === sim.mainKey);
+        if (mainP) chips.push(`<div class="calc-chip"><span>Main Character</span><strong>${escapeHtml(mainP.name)}</strong></div>`);
         resultsSummary.innerHTML = chips.join('');
 
-        resultsGrid.innerHTML = results.map(r => {
-            const b = r.breakdown;
-            const row = (label, value) => `<div class="bd-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
-            const instanceRows = r.instances.map(inst => row(`${inst.label} (${fmtPct(inst.multiplier * 100)}%)`, fmtInt(inst.dmg))).join('');
+        const row = (label, value) => `<div class="bd-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+
+        resultsGrid.innerHTML = sim.perChar.map(r => {
+            const events = r.events || [];
+            const lastBreak = [...events].reverse().find(ev => ev.breakdown) || null;
+            const b = lastBreak ? lastBreak.breakdown : null;
+            const rotationRows = events.map(ev => {
+                const tag = ev.source === 'ultimate' ? 'Ult' : ev.source === 'follow-up' ? 'Follow-up' : ev.source === 'memosprite' ? 'Memosprite' : ev.source === 'Technique' ? 'Technique' : ev.source === 'Aha Instant' ? 'Aha Instant' : 'Turn';
+                const label = `${ev.time.toFixed(1)} AV · ${tag} · ${ev.label}`;
+                const val = ev.noDamage && ev.dmg === 0 ? '—' : fmtInt(ev.dmg);
+                return row(label, val);
+            }).join('');
+            const instanceRows = events.map(ev => {
+                if (!ev.instances || ev.instances.length === 0) return '';
+                const head = `<div class="bd-note" style="font-weight:600;">${ev.time.toFixed(1)} AV — ${escapeHtml(ev.label)}</div>`;
+                const rows = ev.instances.map(inst => row(`${inst.label} (${fmtPct(inst.multiplier * 100)}%)`, fmtInt(inst.dmg))).join('');
+                return head + rows;
+            }).join('');
             let zoneRows = '';
-
-            if (b.hasAtk) zoneRows += row('ATK Used', fmtInt(b.atk));
-            if (b.hasDef) zoneRows += row('DEF Used', fmtInt(b.def));
-            if (b.hasElation) {
-                zoneRows += row('Elation Stat Used', `${fmtPct(b.elation)}%`);
-                (b.elationParts || []).forEach(p => zoneRows += row(`Elation build — ${p.label}`, p.value));
-                if (Math.abs(b.merrymaking) > 1e-9) zoneRows += row('Merrymaking', `+${fmtPct(b.merrymaking)}%`);
-                zoneRows += row(`${b.pocketLabel} Zone`, `${fmtPct(b.pocketStacks)} stacks = ×${b.pocketMult.toFixed(3)}`);
+            if (b) {
+                if (b.hasAtk) zoneRows += row('ATK Used', fmtInt(b.atk));
+                if (b.hasHp) zoneRows += row('HP Used', fmtInt(b.hp));
+                if (b.hasDef) zoneRows += row('DEF Used', fmtInt(b.def));
+                if (b.hasElation) {
+                    zoneRows += row('Elation Stat Used', `${fmtPct(b.elation)}%`);
+                    zoneRows += row(`${b.pocketLabel} Zone`, `${fmtPct(b.pocketStacks)} stacks = ×${b.pocketMult.toFixed(3)}`);
+                }
+                zoneRows += row('CRIT Rate', `${fmtPct(b.critRate)}%`);
+                zoneRows += row('CRIT DMG', `${fmtPct(b.critDmgTotal)}%`);
+                zoneRows += row('CRIT Zone (avg.)', `×${b.critMult.toFixed(3)}`);
+                zoneRows += row('Vulnerability', `+${fmtPct(b.vuln)}%`);
+                zoneRows += row('Enemy RES after RES PEN', `${fmtPct(b.enemyRes)}%`);
+                zoneRows += row('RES Multiplier', `×${b.resPenMult.toFixed(3)} (${fmtPct(b.resPen)}% RES PEN)`);
             }
-            zoneRows += row('CRIT Rate', `${fmtPct(b.critRate)}%`);
-            zoneRows += row('CRIT DMG', `${fmtPct(b.critDmgTotal)}%`);
-            zoneRows += row('CRIT Zone (avg.)', `×${b.critMult.toFixed(3)}`);
-            zoneRows += row('Vulnerability', `+${fmtPct(b.vuln)}%`);
-            if (b.elationVulnerability) zoneRows += row('Elation DMG Vulnerability (Light Cone)', `+${fmtPct(b.elationVulnerability)}%`);
-            if (b.dmgBonus) zoneRows += row('DMG Bonus Zone (Light Cone)', `×${(1 + b.dmgBonus / 100).toFixed(3)} (+${fmtPct(b.dmgBonus)}%)`);
-
-            const bothDef = b.hasElation && (b.hasAtk || b.hasDef) && Math.abs(b.defIgnoreElation - b.defIgnoreNormal) > 1e-9;
-            if (bothDef) {
-                zoneRows += row('DEF Zone (Elation DMG)', `×${b.defMultElation.toFixed(3)} (ignore ${fmtPct(b.defIgnoreElation)}%)`);
-                zoneRows += row('DEF Zone (ATK / DEF DMG)', `×${b.defMultNormal.toFixed(3)} (ignore ${fmtPct(b.defIgnoreNormal)}%)`);
-            } else if (b.hasElation) {
-                zoneRows += row('DEF Zone', `×${b.defMultElation.toFixed(3)} (ignore ${fmtPct(b.defIgnoreElation)}%)`);
-            } else {
-                zoneRows += row('DEF Zone', `×${b.defMultNormal.toFixed(3)} (ignore ${fmtPct(b.defIgnoreNormal)}%)`);
-            }
-
-            zoneRows += row('RES PEN Zone', `×${b.resPenMult.toFixed(3)} (${fmtPct(b.resPen)}%)`);
-            zoneRows += row('DMG Reduction Zone', `×${b.dmgRedMult.toFixed(3)}`);
-
-            const noteRows = (b.notes || []).map(n => `<div class="bd-note">${escapeHtml(n)}</div>`).join('');
-            const subText = b.noDamage
-                ? 'No DMG — see note'
-                : (b.hasElation && !b.hasAtk && !b.hasDef ? 'Average Elation DMG' : 'Average DMG');
-
+            const noteRows = b ? (b.notes || []).map(n => `<div class="bd-note">${escapeHtml(n)}</div>`).join('') : '';
+            const subText = events.length === 0 ? 'No action in Cycle 0 (needs SPD above 66.7 or action advance)' : `${events.length} action${events.length > 1 ? 's' : ''} in Cycle 0 (150 AV)`;
             return `
                 <div class="result-card">
                     <div class="result-head">
                         <div>
-                            <div class="result-name">${escapeHtml(r.charName)}</div>
-                            <div class="result-ability">${escapeHtml(r.abilityLabel)}</div>
+                            <div class="result-name">${escapeHtml(r.name)}</div>
+                            <div class="result-ability">${escapeHtml(r.defName)}</div>
                         </div>
-                        <div class="result-damage">${b.noDamage ? '—' : fmtInt(r.total)}</div>
+                        <div class="result-damage">${fmtInt(r.total)}</div>
                     </div>
                     <div class="result-sub">${subText}</div>
                     <details class="result-details">
-                        <summary>View breakdown</summary>
-                        ${instanceRows ? `<div class="bd-section">
-                            ${instanceRows}
-                            <div class="bd-total"><span>Total</span><strong>${fmtInt(r.total)}</strong></div>
+                        <summary>View rotation and breakdown</summary>
+                        ${rotationRows ? `<div class="bd-section">
+                            <div class="bd-note" style="font-weight:600;">Rotation (time · source · ability)</div>
+                            ${rotationRows}
+                            <div class="bd-total"><span>Total / Cycle 0 (150 AV)</span><strong>${fmtInt(r.total)}</strong></div>
                         </div>` : ''}
-                        <div class="bd-section">
+                        ${instanceRows ? `<div class="bd-section">
+                            <div class="bd-note" style="font-weight:600;">Damage instances</div>
+                            ${instanceRows}
+                        </div>` : ''}
+                        ${zoneRows || noteRows ? `<div class="bd-section">
+                            ${b ? '<div class="bd-note" style="font-weight:600;">Last action zones</div>' : ''}
                             ${zoneRows}
                             ${noteRows}
-                        </div>
+                        </div>` : ''}
                     </details>
                 </div>
             `;
         }).join('');
+
+        const notesHtml = (sim.notes || []).map(n => `<div class="bd-note">${escapeHtml(n)}</div>`).join('');
+        resultsGrid.innerHTML += `<div class="result-card" style="grid-column: 1 / -1;"><div class="result-name">Simulation Rules</div><details class="result-details" open><summary>Cycle simulation assumptions</summary><div class="bd-section">${notesHtml}</div></details></div>`;
     }
+
+    function renderNewCharSetupCards() {
+        const host = document.getElementById('newCharSetupCards');
+        if (!host) return;
+        const defs = Object.values(CHARACTER_DEFS).filter(def => def.nonElation);
+        host.innerHTML = defs.map(def => {
+            const p = CHAR_PREFIX[def.key];
+            const b = def.baseStats;
+            const field = (id, label, value, step, extra) => `<div class="calc-field"><label for="${p}${id}">${label}</label><input type="number" id="${p}${id}" value="${value}" step="${step}"${extra || ''}></div>`;
+            const fields = [
+                field('Level', 'Level', b.level, 1),
+                `<div class="calc-field"><label for="${p}Eidolon">Eidolon</label><select id="${p}Eidolon" class="calc-select">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === 0 ? 'selected' : ''}>E${n}</option>`).join('')}</select></div>`,
+                field('Spd', 'SPD', b.spd, '0.1'),
+                field('CritRate', 'CRIT Rate (%)', b.critRate, '0.1'),
+                field('CritDmg', 'CRIT DMG (%)', b.critDmg, '0.1'),
+                field('Atk', 'ATK', b.atk, 1),
+                field('EnergyRegen', 'Energy Regen Rate (%)', 100, '0.1')
+            ];
+            if (def.usesHp) fields.push(field('Hp', 'Max HP', b.hp, 1));
+            return `<section id="${p}ConfigSection" class="card hidden char-setup-card" data-setup-key="${def.key}">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.4rem;">
+                    <h2 class="calc-section-title" style="margin-bottom: 0;">${escapeHtml(def.displayName)} — Setup</h2>
+                    <button type="button" class="btn secondary load-char-stats" data-key="${def.key}" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Load Stats From Roster</button>
+                </div>
+                <p class="calc-hint" id="${p}StatSource">Stats are pre-filled from your roster when available. You can edit every value.</p>
+                <div class="calc-grid">${fields.join('')}</div>
+                <p class="calc-hint" style="margin-top: 0.9rem; margin-bottom: 0;">${escapeHtml(def.setupNotes || '')}</p>
+            </section>`;
+        }).join('');
+    }
+    renderNewCharSetupCards();
 
     // ===== Events =====
     function onConfigChange() {
@@ -2033,50 +3493,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const TEAM_BUFF_IDS = ['chkUltResPen', 'chkSkillVuln', 'chkYgZone', 'chkGreatBoon', 'chkSkillSp', 'chkSparxieA6', 'chkAvCritDmg', 'chkEvVuln', 'chkMcUlt', 'chkMcSkillVuln', 'chkAhaEmanator', 'chkAhaFaces', 'chkAhaCritDmg'];
-    const selectAllBtn = $('teamBuffsSelectAll');
-    function getVisibleTeamBuffNodes() {
-        return TEAM_BUFF_IDS
-            .map(id => $(id))
-            .filter(node => node && !node.closest('.calc-toggle').classList.contains('hidden'));
-    }
-    function updateSelectAllLabel() {
-        if (!selectAllBtn) return;
-        const nodes = getVisibleTeamBuffNodes();
-        selectAllBtn.classList.toggle('hidden', nodes.length === 0);
-        const allChecked = nodes.length > 0 && nodes.every(node => node.checked);
-        selectAllBtn.textContent = allChecked ? 'Clear All' : 'Select All';
-    }
-    if (selectAllBtn) {
-        selectAllBtn.addEventListener('click', () => {
-            const nodes = getVisibleTeamBuffNodes();
-            if (nodes.length === 0) return;
-            const allChecked = nodes.every(node => node.checked);
-            nodes.forEach(node => { node.checked = !allChecked; });
-            updateSelectAllLabel();
-            onConfigChange();
-        });
-    }
-    TEAM_BUFF_IDS.forEach(id => {
-        const node = $(id);
-        if (node) node.addEventListener('change', updateSelectAllLabel);
-    });
-    updateSelectAllLabel();
-
     const CONFIG_INPUT_IDS = [
-        'teamCertifiedBanger', 'teamAhaPunchline',
-        'chkUltResPen', 'chkSkillVuln', 'chkYgZone', 'chkGreatBoon', 'chkSkillSp', 'chkSparxieA6',
-        'chkAvCritDmg', 'chkEvVuln', 'chkMcUlt', 'chkMcSkillVuln', 'chkAhaEmanator', 'chkAhaFaces', 'chkAhaCritDmg',
         'ygLevel', 'ygEidolon', 'ygSpd', 'ygCritRate', 'ygCritDmg', 'ygAtk', 'ygBaseElation', 'ygRelicElation',
-        'ygLcElation', 'ygMerrymaking',
-        'swLevel', 'swEidolon', 'swSpd', 'swCritRate', 'swCritDmg', 'swAtk', 'swElation', 'swMmr',
-        'spLevel', 'spEidolon', 'spSpd', 'spCritRate', 'spCritDmg', 'spAtk', 'spElation', 'spEngagement',
-        'peLevel', 'peEidolon', 'peSpd', 'peCritRate', 'peCritDmg', 'peDef', 'peElation',
-        'avLevel', 'avEidolon', 'avSpd', 'avCritRate', 'avCritDmg', 'avAtk', 'avElation',
-        'evLevel', 'evEidolon', 'evSpd', 'evCritRate', 'evCritDmg', 'evAtk', 'evElation',
-        'mcLevel', 'mcEidolon', 'mcSpd', 'mcCritRate', 'mcCritDmg', 'mcAtk', 'mcElation',
-        'ahLevel', 'ahEidolon', 'ahSpd', 'ahCritRate', 'ahCritDmg', 'ahAtk', 'ahElation',
-        'enemyLevel', 'enemyExtraDefIgnore', 'enemyExtraVuln', 'enemyExtraResPen', 'enemyDmgReduction'
+        'ygLcElation', 'ygMerrymaking', 'ygEnergyRegen',
+        'swLevel', 'swEidolon', 'swSpd', 'swCritRate', 'swCritDmg', 'swAtk', 'swElation', 'swMmr', 'swEnergyRegen',
+        'spLevel', 'spEidolon', 'spSpd', 'spCritRate', 'spCritDmg', 'spAtk', 'spElation', 'spEngagement', 'spEnergyRegen',
+        'peLevel', 'peEidolon', 'peSpd', 'peCritRate', 'peCritDmg', 'peDef', 'peElation', 'peEnergyRegen',
+        'avLevel', 'avEidolon', 'avSpd', 'avCritRate', 'avCritDmg', 'avAtk', 'avElation', 'avEnergyRegen',
+        'evLevel', 'evEidolon', 'evSpd', 'evCritRate', 'evCritDmg', 'evAtk', 'evElation', 'evEnergyRegen',
+        'mcLevel', 'mcEidolon', 'mcSpd', 'mcCritRate', 'mcCritDmg', 'mcAtk', 'mcElation', 'mcEnergyRegen',
+        'ahLevel', 'ahEidolon', 'ahSpd', 'ahCritRate', 'ahCritDmg', 'ahAtk', 'ahElation', 'ahEnergyRegen',
+        'hnLevel', 'hnEidolon', 'hnSpd', 'hnCritRate', 'hnCritDmg', 'hnAtk', 'hnEnergyRegen',
+        'cyLevel', 'cyEidolon', 'cySpd', 'cyCritRate', 'cyCritDmg', 'cyAtk', 'cyHp', 'cyEnergyRegen',
+        'dhLevel', 'dhEidolon', 'dhSpd', 'dhCritRate', 'dhCritDmg', 'dhAtk', 'dhEnergyRegen',
+        'cdLevel', 'cdEidolon', 'cdSpd', 'cdCritRate', 'cdCritDmg', 'cdAtk', 'cdEnergyRegen',
+        'phLevel', 'phEidolon', 'phSpd', 'phCritRate', 'phCritDmg', 'phAtk', 'phEnergyRegen',
+        'anLevel', 'anEidolon', 'anSpd', 'anCritRate', 'anCritDmg', 'anAtk', 'anEnergyRegen',
+        'thLevel', 'thEidolon', 'thSpd', 'thCritRate', 'thCritDmg', 'thAtk', 'thEnergyRegen',
+        'skLevel', 'skEidolon', 'skSpd', 'skCritRate', 'skCritDmg', 'skAtk', 'skEnergyRegen',
+        'suLevel', 'suEidolon', 'suSpd', 'suCritRate', 'suCritDmg', 'suAtk', 'suEnergyRegen',
+        'huLevel', 'huEidolon', 'huSpd', 'huCritRate', 'huCritDmg', 'huAtk', 'huHp', 'huEnergyRegen',
+        'enemyLevel', 'enemyBaseRes', 'enemyExtraDefIgnore', 'enemyExtraVuln', 'enemyExtraResPen', 'enemyDmgReduction'
     ];
     CONFIG_INPUT_IDS.forEach(id => {
         const node = $(id);
